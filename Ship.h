@@ -1,0 +1,72 @@
+#pragma once
+
+#include <iostream>
+#include <vector>
+
+#include "Coord2D.h"
+
+class Ship {
+public:
+    /**
+     * @brief Construct a new ship with a certain size.
+     * @param size The size of the ship.
+     * @param rowStart The starting row of the ship.
+     * @param colStart The starting column of the ship.
+     * @param horizontal A boolean signifying the ships rotation.
+     */
+    Ship(size_t size, size_t rowStart, size_t colStrat, bool horizontal);
+
+
+    /**
+     * @brief Gets the ships size.
+     * @return The size of the ships.
+     */
+    size_t GetSize() const;
+
+    /**
+     * @brief Gets the destroyed boolean.
+     * @return The bool signifying the ships destruction.
+     */
+    bool IsDestroyed() const;
+
+    /**
+     * @brief Gets the amount of hits the ship has taken.
+     * @return The amount of hits taken.
+     */
+    size_t GetHits() const;
+
+    /**
+     * @brief Gets the ships coordinates.
+     * @return The coordinates of the ship.
+     */
+    std::vector<Coord2D> GetCoords() const;
+
+    /**
+     * @brief Incements the hit counter and calls Destroy if the ship was destroyed.
+     * @param amountOfHits The number of hits the ship will take.
+     * @return True is the ship was destroyed False otherwise.
+     */
+    bool Hit(const size_t amountOfHits);
+
+    /**
+     * @brief Sets the isSunk to true to indicate the destruction of the ship.
+     */
+    void Destroy() noexcept;
+
+private:
+
+    /**
+     * @brief Sets all of the coordinates the ship will be occupying.
+     * @param rowStart The starting row of the ship.
+     * @param colStart The starting column of the ship.
+     * @param horizontal An indicator of the ship rotation.
+     * @param shipSize The size of the ship.
+     * @return A vector of ships coordinates.
+     */
+    std::vector<Coord2D> CalculateCoordinates(const size_t rowStart, const size_t colStart, const bool horizontal, const size_t shipSize);
+
+    size_t size_;
+    size_t hits_;
+    bool isSunk_;
+    std::vector<Coord2D> coords_;
+};
