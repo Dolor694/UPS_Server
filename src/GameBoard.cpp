@@ -3,7 +3,7 @@
 #include <stdexcept>
 
 GameBoard::GameBoard(size_t rows, size_t cols, size_t shipCount) :
-        shipsAfloat_(shipCount), shipCount_(shipCount), sunkShipsInATurn_(), sunkShips_(), shotResultInATurn_(), grid_(Matrix<Tile>(rows, cols)) {}
+        shipsAfloat_(shipCount), shipCount_(shipCount), sunkShips_(), grid_(Matrix<Tile>(rows, cols)) {}
 
 
 ShipPlacementOutcome GameBoard::PlaceFleet(const std::vector<std::shared_ptr<Ship>>& ships, const Coord2D& mine, const std::map<size_t, size_t>& countOfSizes) {
@@ -23,22 +23,22 @@ ShipPlacementOutcome GameBoard::PlaceFleet(const std::vector<std::shared_ptr<Shi
 }
 
 
-ShotOutcome GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
-    // Clear the sunken ships from the last shot
-    sunkShipsInATurn_.clear();
-    shotResultInATurn_.clear();
+ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
+    ShotReport report;
 
     std::vector<Coord2D> footprint = CalculateShotFootprint(shot, type);
 
     // If the footprint was empty, the shot was out of bounds
     if (footprint.empty()) {
-        return ShotOutcome::OUT_OF_BOUNDS;
+        report.outcome = ShotOutcome::OUT_OF_BOUNDS;
+        return report;
     }
 
-    // If the simulation refused the shot pass the output outside of the function.
-    ShotOutcome simulatedOutcome = ValidateShot(footprint);
-    if (simulatedOutcome != ShotOutcome::SUCCESS) {
-        return simulatedOutcome;
+    // If the validation refused the shot pass the output outside of the function.
+    ShotOutcome validatedOutcome = ValidateShot(footprint);
+    if (validatedOutcome != ShotOutcome::SUCCESS) {
+        report.outcome = validatedOutcome;
+        return report;
     }
 
     // Execute the shot
@@ -48,10 +48,14 @@ ShotOutcome GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
             affectedTile.state = TileState::SHOT;
 
             if (affectedTile.type == TileType::SHIP) {
-                HitShipOnTile(affectedTile);
+                std::shared_ptr<Ship> destroyed = HitShipOnTile(affectedTile);
+
+                if (destroyed != nullptr) {
+                    report.sunkShips.push_back(destroyed);
+                }
             }
             // Log the shot outcome on the tile
-            LogShotTile(coord);
+            report.tiles.emplace_back(LogShotTile(coord));
         }
     }
     else {
@@ -60,12 +64,13 @@ ShotOutcome GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
                 grid_(coord.mRow, coord.mCol).state = TileState::REVEALED;
 
                 // Log the scan outcome on the tile
-                LogScannedTile(coord);
+                report.tiles.emplace_back(LogScannedTile(coord));
             }
         }
     }
 
-    return ShotOutcome::SUCCESS;
+    report.outcome = ShotOutcome::SUCCESS;
+    return report;
 }
 
 
@@ -218,7 +223,7 @@ std::vector<Coord2D> GameBoard::CalculateShotFootprint(const Coord2D& shot, cons
 
 
 ShotOutcome GameBoard::ValidateShot(std::vector<Coord2D>& shots) {
-    for (size_t i = 0; i < shots.size(); i++) {
+    for (size_t i = 0; i < shots.size(); ++i) {
         Coord2D& coord = shots[i];
 
         if (grid_(coord.mRow, coord.mCol).state == TileState::SHOT) {
@@ -235,45 +240,43 @@ ShotOutcome GameBoard::ValidateShot(std::vector<Coord2D>& shots) {
 }
 
 
-void GameBoard::LogShotTile(const Coord2D& coord) {
+std::pair<Coord2D, PossibleShotResult> GameBoard::LogShotTile(const Coord2D& coord) const {
     const Tile& tile = grid_(coord.mRow, coord.mCol);
 
     switch (tile.type) {
         case (TileType::EMPTY):
-            shotResultInATurn_.emplace_back(coord, PossibleShotResult::MISS);
-            break;
+            return std::pair(coord, PossibleShotResult::MISS);
         case (TileType::SHIP):
-            shotResultInATurn_.emplace_back(coord, PossibleShotResult::HIT);
-            break;
+            return std::pair(coord, PossibleShotResult::HIT);
         case (TileType::MINE):
-            shotResultInATurn_.emplace_back(coord, PossibleShotResult::MINE_HIT);
-            break;
+            return std::pair(coord, PossibleShotResult::MINE_HIT);
     }
 }
 
-void GameBoard::LogScannedTile(const Coord2D& coord) {
+std::pair<Coord2D, PossibleShotResult> GameBoard::LogScannedTile(const Coord2D& coord) const {
     const Tile& tile = grid_(coord.mRow, coord.mCol);
 
     switch (tile.type) {
         case (TileType::EMPTY):
-            shotResultInATurn_.emplace_back(coord, PossibleShotResult::REVEALED_EMPTY);
-            break;
+            return std::pair(coord, PossibleShotResult::REVEALED_EMPTY);
         case (TileType::SHIP):
-            shotResultInATurn_.emplace_back(coord, PossibleShotResult::REVEALED_SHIP);
-            break;
+            return std::pair(coord, PossibleShotResult::REVEALED_SHIP);
         case (TileType::MINE):
-            shotResultInATurn_.emplace_back(coord, PossibleShotResult::REVEALED_MINE);
-            break;
+            return std::pair(coord, PossibleShotResult::REVEALED_MINE);
     }
 }
 
 
-void GameBoard::HitShipOnTile(const Tile& tile) {
+std::shared_ptr<Ship> GameBoard::HitShipOnTile(const Tile& tile) {
     tile.ship->Hit(1);
 
     if (tile.ship->IsDestroyed()) {
-        sunkShipsInATurn_.emplace(tile.ship);
         sunkShips_.emplace(tile.ship);
         shipsAfloat_--;
+
+        return tile.ship;
     }
+
+    // ship was not destroyed return nullptr
+    return nullptr;
 }

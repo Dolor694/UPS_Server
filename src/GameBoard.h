@@ -46,10 +46,11 @@ enum class ShotOutcome {
     SUCCESS
 };
 
-/* A structure representing result of a single tile shot. */
-struct SingleTileResult {
-    Coord2D coords;             // Coordinates of the tile.
-    PossibleShotResult result;  // The result of the action.
+/* A structure representing result of a shot. */
+struct ShotReport {
+    ShotOutcome outcome;                                            // The outcome of the shot.
+    std::vector<std::pair<Coord2D, PossibleShotResult>> tiles;      // The result of the action.
+    std::vector<std::shared_ptr<Ship>> sunkShips;                   // The vector of sunk ships by the shot.
 };
 
 class GameBoard {
@@ -78,7 +79,7 @@ public:
      * @param type The type of the shot.
      * @return The outcome of the shot.
      */
-    ShotOutcome Shoot(const Coord2D& shot, const ShotType& type);
+    ShotReport Shoot(const Coord2D& shot, const ShotType& type);
 
     /**
      * @brief Checks if all ships were sunk.
@@ -140,16 +141,14 @@ private:
      */
     ShotOutcome ValidateShot(std::vector<Coord2D>& shots);
 
-    void LogShotTile(const Coord2D& coord);
+    std::pair<Coord2D, PossibleShotResult> LogShotTile(const Coord2D& coord) const;
 
-    void LogScannedTile(const Coord2D& coord);
+    std::pair<Coord2D, PossibleShotResult> LogScannedTile(const Coord2D& coord) const;
 
-    void HitShipOnTile(const Tile& tile);
+    std::shared_ptr<Ship> HitShipOnTile(const Tile& tile);
 
     size_t shipsAfloat_;
     size_t shipCount_;
-    std::unordered_set<std::unique_ptr<Ship>> sunkShipsInATurn_;
-    std::unordered_set<std::unique_ptr<Ship>> sunkShips_;
-    std::vector<std::pair<Coord2D, PossibleShotResult>> shotResultInATurn_;
+    std::unordered_set<std::shared_ptr<Ship>> sunkShips_;
     Matrix<Tile> grid_;
 };
