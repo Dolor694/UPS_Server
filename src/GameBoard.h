@@ -141,10 +141,25 @@ private:
      */
     ShotOutcome ValidateShot(std::vector<Coord2D>& shots);
 
-    std::pair<Coord2D, PossibleShotResult> LogShotTile(const Coord2D& coord) const;
+    /**
+     * @brief Gets the result of the that was shot at.
+     * @param coord The coordinates of the shot tile.
+     * @return A pair <coordinate of the shot, shot result>.
+     */
+    std::pair<Coord2D, PossibleShotResult> GetShotTileResult(const Coord2D& coord) const;
 
-    std::pair<Coord2D, PossibleShotResult> LogScannedTile(const Coord2D& coord) const;
+    /**
+     * @brief Gets the result of the that was scanned.
+     * @param coord The coordinates of the scanned tile.
+     * @return A pair <coordinate of the shot, scan result>.
+     */
+    std::pair<Coord2D, PossibleShotResult> GetScanTileResult(const Coord2D& coord) const;
 
+    /**
+     * @brief Hits the ship on a tile.
+     * @param tile The tile to hit.
+     * @return The pointer to the ship if it was destroyed, nullptr otherwise. 
+     */
     std::shared_ptr<Ship> HitShipOnTile(const Tile& tile);
 
     size_t shipsAfloat_;

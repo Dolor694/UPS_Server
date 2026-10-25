@@ -55,7 +55,7 @@ ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
                 }
             }
             // Log the shot outcome on the tile
-            report.tiles.emplace_back(LogShotTile(coord));
+            report.tiles.emplace_back(GetShotTileResult(coord));
         }
     }
     else {
@@ -64,7 +64,7 @@ ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
                 grid_(coord.mRow, coord.mCol).state = TileState::REVEALED;
 
                 // Log the scan outcome on the tile
-                report.tiles.emplace_back(LogScannedTile(coord));
+                report.tiles.emplace_back(GetScanTileResult(coord));
             }
         }
     }
@@ -240,7 +240,7 @@ ShotOutcome GameBoard::ValidateShot(std::vector<Coord2D>& shots) {
 }
 
 
-std::pair<Coord2D, PossibleShotResult> GameBoard::LogShotTile(const Coord2D& coord) const {
+std::pair<Coord2D, PossibleShotResult> GameBoard::GetShotTileResult(const Coord2D& coord) const {
     const Tile& tile = grid_(coord.mRow, coord.mCol);
 
     switch (tile.type) {
@@ -253,7 +253,7 @@ std::pair<Coord2D, PossibleShotResult> GameBoard::LogShotTile(const Coord2D& coo
     }
 }
 
-std::pair<Coord2D, PossibleShotResult> GameBoard::LogScannedTile(const Coord2D& coord) const {
+std::pair<Coord2D, PossibleShotResult> GameBoard::GetScanTileResult(const Coord2D& coord) const {
     const Tile& tile = grid_(coord.mRow, coord.mCol);
 
     switch (tile.type) {
