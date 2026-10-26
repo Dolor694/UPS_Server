@@ -5,8 +5,13 @@
 
 template <typename T>
 class Matrix {
-public:
+private:
+    size_t rows_;
+    size_t cols_;
+    std::vector<std::vector<T>> data_;
 
+
+public:
     /**
      * @brief The constructor for the generic matrix.
      * @param rows The amount of rows for the matrix.
@@ -45,9 +50,4 @@ public:
         }
         return data_[row][col];
     }
-
-private:
-    size_t rows_;
-    size_t cols_;
-    std::vector<std::vector<T>> data_;
 };

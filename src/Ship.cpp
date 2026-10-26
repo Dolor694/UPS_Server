@@ -9,15 +9,15 @@ size_t Ship::GetSize() const {
     return size_;
 }
 
-bool Ship::IsDestroyed() const {
-    return isSunk_;
-}
-
 size_t Ship::GetHits() const { 
     return hits_;
 }
-std::vector<Coord2D> Ship::GetCoords() const {
+const std::vector<Coord2D>& Ship::GetCoords() const {
     return coords_;
+}
+
+bool Ship::IsDestroyed() const {
+    return isSunk_;
 }
 
 bool Ship::Hit(const size_t amountOfHits) {

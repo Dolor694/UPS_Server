@@ -6,6 +6,13 @@
 #include "Coord2D.h"
 
 class Ship {
+private:
+    size_t size_;
+    size_t hits_;
+    bool isSunk_;
+    std::vector<Coord2D> coords_;
+
+
 public:
     /**
      * @brief Construct a new ship with a certain size.
@@ -24,12 +31,6 @@ public:
     size_t GetSize() const;
 
     /**
-     * @brief Gets the destroyed boolean.
-     * @return The bool signifying the ships destruction.
-     */
-    bool IsDestroyed() const;
-
-    /**
      * @brief Gets the amount of hits the ship has taken.
      * @return The amount of hits taken.
      */
@@ -39,7 +40,13 @@ public:
      * @brief Gets the ships coordinates.
      * @return The coordinates of the ship.
      */
-    std::vector<Coord2D> GetCoords() const;
+    const std::vector<Coord2D>& GetCoords() const;
+
+    /**
+     * @brief Gets the destroyed boolean.
+     * @return The bool signifying the ships destruction.
+     */
+    bool IsDestroyed() const;
 
     /**
      * @brief Incements the hit counter and calls Destroy if the ship was destroyed.
@@ -53,8 +60,8 @@ public:
      */
     void Destroy() noexcept;
 
-private:
 
+private:
     /**
      * @brief Sets all of the coordinates the ship will be occupying.
      * @param rowStart The starting row of the ship.
@@ -64,9 +71,4 @@ private:
      * @return A vector of ships coordinates.
      */
     std::vector<Coord2D> CalculateCoordinates(const size_t rowStart, const size_t colStart, const bool horizontal, const size_t shipSize);
-
-    size_t size_;
-    size_t hits_;
-    bool isSunk_;
-    std::vector<Coord2D> coords_;
 };

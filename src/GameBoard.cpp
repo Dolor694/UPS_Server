@@ -5,6 +5,13 @@
 GameBoard::GameBoard(size_t rows, size_t cols, size_t shipCount) :
         shipsAfloat_(shipCount), shipCount_(shipCount), sunkShips_(), grid_(Matrix<Tile>(rows, cols)) {}
 
+const std::unordered_set<std::shared_ptr<Ship>>& GameBoard::GetSunkShips() const {
+    return sunkShips_;
+}
+
+const Matrix<Tile>& GameBoard::GetGrid() const {
+    return grid_;
+}
 
 ShipPlacementOutcome GameBoard::PlaceFleet(const std::vector<std::shared_ptr<Ship>>& ships, const Coord2D& mine, const std::map<size_t, size_t>& countOfSizes) {
     ShipPlacementOutcome outcome = SimulateFleetPlacement(ships, mine, countOfSizes);
@@ -21,7 +28,6 @@ ShipPlacementOutcome GameBoard::PlaceFleet(const std::vector<std::shared_ptr<Shi
 
     return ShipPlacementOutcome::SUCCESS;
 }
-
 
 ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
     ShotReport report;

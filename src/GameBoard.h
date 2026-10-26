@@ -43,7 +43,8 @@ enum class ShipPlacementOutcome {
 enum class ShotOutcome {
     OUT_OF_BOUNDS,
     WHOLE_FOOTPRINT_SHOT,
-    SUCCESS
+    SUCCESS,
+    ON_COOLDOWN
 };
 
 /* A structure representing result of a shot. */
@@ -54,6 +55,13 @@ struct ShotReport {
 };
 
 class GameBoard {
+private:
+    size_t shipsAfloat_;
+    size_t shipCount_;
+    std::unordered_set<std::shared_ptr<Ship>> sunkShips_;
+    Matrix<Tile> grid_;
+
+
 public:
     /**
      * @brief Constructs the GameBoard.
@@ -62,6 +70,18 @@ public:
      * @param shipCount The amount of ships placed in the beginning of the game.
      */
     GameBoard(size_t rows = 10, size_t cols = 10, size_t shipCount);
+
+    /**
+     * @brief Gets the set of sunk ships.
+     * @return The set of sunk ships.
+     */
+    const std::unordered_set<std::shared_ptr<Ship>>& GetSunkShips() const;
+
+    /**
+     * @brief Gets the game field.
+     * @return The game field.
+     */
+    const Matrix<Tile>& GetGrid() const;
 
     /**
      * @brief Places the fleet on the board.
@@ -86,6 +106,8 @@ public:
      * @return True if all ships were sunk, False otherwise.
      */
     bool AreAllShipsSunk() const;
+
+
 private:
     /**
      * @brief Checks if given coordinates are in bounds.
@@ -161,9 +183,4 @@ private:
      * @return The pointer to the ship if it was destroyed, nullptr otherwise. 
      */
     std::shared_ptr<Ship> HitShipOnTile(const Tile& tile);
-
-    size_t shipsAfloat_;
-    size_t shipCount_;
-    std::unordered_set<std::shared_ptr<Ship>> sunkShips_;
-    Matrix<Tile> grid_;
 };
