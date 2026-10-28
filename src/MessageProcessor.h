@@ -47,11 +47,4 @@ public:
     void HandleMessage(std::shared_ptr<ClientHandler> clientHandler, const std::string& message) const;
 
 private:
-
-    /**
-     * @brief Splits the message to type and the rest of the message.
-     * @param message The accepted message.
-     * @return A pair of message type and the rest of the message
-     */
-    std::pair<std::string, std::string> SplitMessage(const std::string& message) const;
 };

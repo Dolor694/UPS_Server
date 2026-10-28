@@ -62,23 +62,3 @@ void MessageProcessor::HandleMessage(std::shared_ptr<ClientHandler> clientHandle
 
 // PRIVATE FUNCTIONS
 
-std::pair<std::string, std::string> MessageProcessor::SplitMessage(const std::string& message) const {
-    if (message.empty()) {
-        throw std::invalid_argument("Empty message!");
-    }
-
-    size_t position = message.find('|');
-
-    // If no '|' is find, the message is just the type.
-    if (position == std::string::npos) {
-        return std::pair(message, "");
-    }
-
-    // extract the message type
-    std::string messageType = message.substr(0, position);
-
-    // extract the rest of the message
-    std::string cutMessage = message.substr(position + 1);
-
-    return std::pair(messageType, cutMessage);
-}

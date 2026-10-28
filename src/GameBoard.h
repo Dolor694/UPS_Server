@@ -24,11 +24,11 @@ enum class PossibleShotResult {
 
 /* Enum representing a type of shot used. */
 enum class ShotType {
-    SINGLE,         // 1x1
-    AREA_3X3,       // 3x3
-    LINE_HORIZ,     // horizontal line
-    LINE_VERT,      // vertical line
-    RADAR_3X3       // Radar
+    SINGLE,
+    AREA_3X3,
+    LINE_HORIZ,
+    LINE_VERT,
+    RADAR_3X3
 };
 
 enum class ShipPlacementOutcome {

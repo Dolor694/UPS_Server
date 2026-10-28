@@ -15,6 +15,8 @@ private:
     std::string playerNick_;
     ClientState state_;
     int numberOfMisstakes_;
+
+    
 public:
     ClientHandler();
 
