@@ -72,14 +72,14 @@ struct Message {
 enum class ErrorCode {
     BAD_FORMAT,
     UNKNOWN_TYPE,
-    BAD_VALUE
+    BAD_VALUE,
+    WRONG_STATE
 };
 
 // Custom error to throw only one type of exception and still indicating the misstake in message
 class ProtocolError : public std::runtime_error {
 private:
     ErrorCode code_;
-
 
 public:
     /**
@@ -91,7 +91,7 @@ public:
     
     /**
      * @brief Returns the error code.
-     * @return The error code
+     * @return The error code.
      */
     ErrorCode GetCode() const {
         return code_;
@@ -140,6 +140,16 @@ public:
      * @return The coordinate.
      */
     static Coord2D ParseCoord(std::string& coord);
+
+        /**
+     * @brief Sanitizes the message.
+     * @param message The message to sanitize.
+     * @param maxLength Maximal length of the message.
+     * @return The sanitized string.
+     */
+    static std::string SanitizeMessage(const std::string& message, size_t maxLength = 100);
+
+    
 private:
     /**
      * @brief Splits the message to type and the rest of the message.

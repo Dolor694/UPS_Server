@@ -38,11 +38,11 @@ MessageProcessor::MessageProcessor() {
     };
 }
 
-void MessageProcessor::HandleMessage(std::shared_ptr<ClientHandler> clientHandler, const std::string& message) const {
+void MessageProcessor::HandleMessage(const ClientHandler& clientHandler, const std::string& message) const {
     std::pair<std::string, std::string> splitMessage;
 
     try {
-        splitMessage = SplitMessage(message);
+        splitMessage = MessageParser::SplitMessage(message);
     }
     catch (std::invalid_argument& ex) {
         // Rethrow the exception, client handles the exceptions.

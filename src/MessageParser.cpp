@@ -280,6 +280,15 @@ Coord2D MessageParser::ParseCoord(std::string& coord) {
     return Coord2D(static_cast<size_t>(row), static_cast<size_t>(col));
 }
 
+std::string MessageParser::SanitizeMessage(const std::string& message, size_t maxLength) {
+    std::string out;
+    for (char c : message.substr(0, maxLength)) {
+        out += (c >= 32 && c < 127) ? c : '?';
+    }
+
+    return out;
+}
+
 // PRIVATE FUNCTIONS //
 
 std::pair<std::string, std::optional<std::string>> MessageParser::SplitMessage(const std::string& message) const {

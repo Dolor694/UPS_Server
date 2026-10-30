@@ -44,7 +44,7 @@ public:
      * @param clientHandler The client handler which called this message.
      * @param message The accepted message.
      */
-    void HandleMessage(std::shared_ptr<ClientHandler> clientHandler, const std::string& message) const;
+    void HandleMessage(const ClientHandler& clientHandler, const std::string& message) const;
 
 private:
 };

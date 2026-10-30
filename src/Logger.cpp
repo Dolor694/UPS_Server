@@ -59,13 +59,3 @@ std::string Logger::Timestamp() {
     
     return std::format("{:%Y-%m-%d %H:%M:%S}", now);
 }
-
-
-std::string Logger::SanitizeMessage(const std::string& message, size_t maxLength) {
-    std::string out;
-    for (char c : message.substr(0, maxLength)) {
-        out += (c >= 32 && c < 127) ? c : '?';
-    }
-
-    return out;
-}

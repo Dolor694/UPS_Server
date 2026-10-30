@@ -79,12 +79,4 @@ private:
      * @brief Gets the current timestamp for the log.
      */
     static std::string Timestamp();
-
-    /**
-     * @brief Sanitizes the message.
-     * @param message The message to sanitize.
-     * @param maxLength Maximal length of the message.
-     * @return The sanitized string.
-     */
-    static std::string SanitizeMessage(const std::string& message, size_t maxLength = 100);
 };
