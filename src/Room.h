@@ -3,8 +3,10 @@
 #include <string>
 #include <memory>
 #include <array>
+#include <optional>
 
 #include "GameContext.h"
+#include "MessageParser.h"
 
 class ClientHandler;
 
@@ -19,27 +21,85 @@ enum class RoomPhase {
 
 
 class Room {
-public:
-    explicit Room(int id);
-
-    int Id() const;
-    bool IsFull() const;
-    int PlayerCount() const;
-    RoomPhase Phase() const;
-
-    bool AddPlayer(ClientHandler* player);        // false = místnost je plná
-    void RemovePlayer(ClientHandler* player);
-    ClientHandler* Opponent(const ClientHandler& player) const;
-
-    void OnGamemode(ClientHandler& from, const GamemodeMessage& m);
-    void OnShips(ClientHandler& from, const ShipsMessage& m);
-    void OnShoot(ClientHandler& from, const ShootMessage& m);
-
 private:
     int id_;
     RoomPhase phase_ = RoomPhase::WAITING_FOR_PLAYER;
-    std::array<ClientHandler*, 2> players_{nullptr, nullptr};
+    std::array<std::optional<std::weak_ptr<ClientHandler>>, 2> players_ = {std::nullopt, std::nullopt};
     std::array<bool, 2> shipsPlaced_{false, false};
     GameSettings settings_;
-    std::unique_ptr<GameContext> game_; 
+    std::unique_ptr<GameContext> game_ = nullptr;
+    int readyCount = 0; 
+
+
+public:
+    /**
+     * @brief Constructs the game room.
+     * @param id The room id.
+     */
+    explicit Room(int id);
+
+    /**
+     * @brief Gets the room id.
+     * @return The room id.
+     */
+    int GetId() const;
+
+    /**
+     * @brief Gets the player count.
+     * @return The player count.
+     */
+    int GetPlayerCount() const;
+
+    /**
+     * @brief Gets the phase of the room.
+     * @return The room phase.
+     */
+    RoomPhase GetPhase() const;
+
+    /**
+     * @brief Gets the opponent.
+     * @param player The player whose oponent needs to be gotten.
+     * @return The opponent.
+     */
+    std::shared_ptr<ClientHandler> GetOpponent(const ClientHandler& player) const;
+
+    /**
+     * @brief Checks if the room if full.
+     * @return True if the room is full, False otherwise.
+     */
+    bool IsFull() const;
+
+    /**
+     * @brief Adds a player to the room.
+     * @param player The player to be added to the room.
+     * @return True if the player was added, false otherwise.
+     */
+    bool AddPlayer(const std::shared_ptr<ClientHandler>& player);
+
+    /**
+     * @brief Removes a player from the room.
+     * @param player The player to be removed.
+     */
+    void RemovePlayer(const std::shared_ptr<ClientHandler>& player);
+    
+    /**
+     * @brief Sets the gamemode of the game. (demo/standard)
+     * @param from The player setting the gamemode.
+     * @param message The message to set the gamemode.
+     */
+    void SetGamemode(ClientHandler& from, const GamemodeMessage& message);
+
+    /**
+     * @brief Sets the ships of a player.
+     * @param from The player setting the ships.
+     * @param message The message to set the ships.
+     */
+    void SetShips(ClientHandler& from, const ShipsMessage& message);
+
+    /**
+     * @brief Shoots to the board of the other player.
+     * @param from The player shooting.
+     * @param message The message of the shot.
+     */
+    void Shoot(ClientHandler& from, const ShootMessage& message);
 };

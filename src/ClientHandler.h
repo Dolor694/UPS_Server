@@ -24,7 +24,7 @@ enum class ClientState{
     PLAYING
 };
 
-class ClientHandler {
+class ClientHandler : public std::enable_shared_from_this<ClientHandler> {
 private:
     std::unique_ptr<Connection> connection_;
     const MessageParser& parser_;
