@@ -24,12 +24,12 @@ class Room {
 private:
     int id_;
     RoomPhase phase_ = RoomPhase::WAITING_FOR_PLAYER;
-    std::array<std::optional<std::weak_ptr<ClientHandler>>, 2> players_ = {std::nullopt, std::nullopt};
+    std::array<std::weak_ptr<ClientHandler>, 2> players_;
     std::array<bool, 2> shipsPlaced_{false, false};
     GameSettings settings_;
     std::unique_ptr<GameContext> game_ = nullptr;
-    int readyCount = 0; 
-
+    int readyCount_ = 0; 
+    int playerCount_ = 0;
 
 public:
     /**
