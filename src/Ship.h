@@ -8,8 +8,8 @@
 class Ship {
 private:
     size_t size_;
-    size_t hits_;
-    bool isSunk_;
+    size_t hits_ = 0;
+    bool isSunk_ = false;
     std::vector<Coord2D> coords_;
 
 
@@ -23,6 +23,12 @@ public:
      */
     Ship(size_t size, size_t rowStart, size_t colStrat, bool horizontal);
 
+    /**
+     * @brief Constructs a new ship from starting and ending coordinates.
+     * @param start The starting coordinate of the ship.
+     * @param end The ending coordinate of the ship.
+     */
+    Ship(const Coord2D& start, const Coord2D& end);
 
     /**
      * @brief Gets the ships size.
@@ -71,4 +77,12 @@ private:
      * @return A vector of ships coordinates.
      */
     std::vector<Coord2D> CalculateCoordinates(const size_t rowStart, const size_t colStart, const bool horizontal, const size_t shipSize);
+
+    /**
+     * @brief Calculates the coordinates in between the starting and ending point.
+     * @param start The starting coordinate of the ship.
+     * @param end The ending coordinate of the ship.
+     * @return A vector of ships coordinates.
+     */
+    std::vector<Coord2D> CalculateBetweenCoordinates(const Coord2D& start, const Coord2D& end);
 };

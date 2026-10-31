@@ -4,6 +4,7 @@
 #include <memory>
 #include <array>
 #include <optional>
+#include <unordered_map>
 
 #include "GameContext.h"
 #include "MessageParser.h"
@@ -29,7 +30,6 @@ private:
     GameSettings settings_;
     std::unique_ptr<GameContext> game_ = nullptr;
     int readyCount_ = 0; 
-    int playerCount_ = 0;
 
 public:
     /**
@@ -72,15 +72,16 @@ public:
     /**
      * @brief Adds a player to the room.
      * @param player The player to be added to the room.
-     * @return True if the player was added, false otherwise.
+     * @return The players position in the room -1, if he coud not have been placed.
      */
-    bool AddPlayer(const std::shared_ptr<ClientHandler>& player);
+    int AddPlayer(const std::shared_ptr<ClientHandler>& player);
 
     /**
      * @brief Removes a player from the room.
      * @param player The player to be removed.
+     * @return True if the player was removed succesfully, False otherwise.
      */
-    void RemovePlayer(const std::shared_ptr<ClientHandler>& player);
+    bool RemovePlayer(const std::shared_ptr<ClientHandler>& player);
     
     /**
      * @brief Sets the gamemode of the game. (demo/standard)
@@ -102,4 +103,13 @@ public:
      * @param message The message of the shot.
      */
     void Shoot(ClientHandler& from, const ShootMessage& message);
+
+
+private: 
+    /**
+     * @brief Transforms the ship placement outcome to string.
+     * @param outcome The outcome of the ship placement.
+     * @return The string of the outcome.
+     */
+    std::string ToString(const ShipPlacementOutcome& outcome);
 };

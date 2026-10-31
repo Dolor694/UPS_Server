@@ -3,7 +3,13 @@
 #include <stdexcept>
 
 Ship::Ship(size_t size, size_t rowStart, size_t colStrat, bool horizontal) 
-    : size_(size), hits_(0), isSunk_(false), coords_(CalculateCoordinates(rowStart, colStrat, horizontal, size)) {};
+    : size_(size), coords_(CalculateCoordinates(rowStart, colStrat, horizontal, size)) {};
+
+Ship::Ship(const Coord2D& start, const Coord2D& end) {
+    coords_ = CalculateBetweenCoordinates(start, end);
+
+    size_ = coords_.size();
+};
 
 size_t Ship::GetSize() const {
     return size_;
@@ -34,7 +40,7 @@ void Ship::Destroy() {
     isSunk_ = true;
 }
 
-
+// PRIVATE FUNCTIONS
 
 std::vector<Coord2D> Ship::CalculateCoordinates(const size_t rowStart, const size_t colStart, const bool horizontal, const size_t shipSize) {
     std::vector<Coord2D> coordinates;
@@ -47,6 +53,28 @@ std::vector<Coord2D> Ship::CalculateCoordinates(const size_t rowStart, const siz
     else {
         for (size_t i = 0; i < shipSize; i++) {
             coordinates.emplace_back(rowStart + i, colStart);
+        }
+    }
+
+    return coordinates;
+}
+
+
+std::vector<Coord2D> CalculateBetweenCoordinates(const Coord2D& start, const Coord2D& end) {
+    std::vector<Coord2D> coordinates;
+
+    if (start.mRow == end.mRow) {
+        size_t difference = end.mRow - start.mRow + 1;
+
+        for (size_t i = 0; i < difference; i++) {
+            coordinates.emplace_back(start.mRow, start.mCol + i);
+        }
+    }
+    else {
+        size_t difference = end.mCol - start.mCol + 1;
+
+        for (size_t i = 0; i < difference; i++) {
+            coordinates.emplace_back(start.mRow + i, start.mCol);
         }
     }
 
