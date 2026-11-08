@@ -13,6 +13,7 @@
 
 #include "Coord2D.h"
 #include "GameBoard.h"
+#include "ProtocolError.h"
 
 /* An enum class representing the type of message from the client */
 enum class MessageType {
@@ -67,38 +68,6 @@ struct Message {
     std::variant<std::monostate, NickMessage, ReconnectMessage, 
                 JoinMessage, GamemodeMessage, ShipsMessage, ShootMessage> data;
 };
-
-/* An enum class representing the error codes */ 
-enum class ErrorCode {
-    BAD_FORMAT,
-    UNKNOWN_TYPE,
-    BAD_VALUE,
-    WRONG_STATE
-};
-
-// Custom error to throw only one type of exception and still indicating the misstake in message
-class ProtocolError : public std::runtime_error {
-private:
-    ErrorCode code_;
-
-public:
-    /**
-     * @brief Constructs the ProtocolError.
-     * @param code The code of the error.
-     * @param what The message of the error.
-     */
-    ProtocolError(ErrorCode code, const std::string& what) : std::runtime_error(what), code_(code) {}
-    
-    /**
-     * @brief Returns the error code.
-     * @return The error code.
-     */
-    ErrorCode GetCode() const {
-        return code_;
-    }
-};
-
-
 
 
 class MessageParser {

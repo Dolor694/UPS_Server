@@ -34,25 +34,25 @@ public:
      * @brief Gets the ships size.
      * @return The size of the ships.
      */
-    size_t GetSize() const;
+    size_t GetSize() const noexcept;
 
     /**
      * @brief Gets the amount of hits the ship has taken.
      * @return The amount of hits taken.
      */
-    size_t GetHits() const;
+    size_t GetHits() const noexcept;
 
     /**
      * @brief Gets the ships coordinates.
      * @return The coordinates of the ship.
      */
-    const std::vector<Coord2D>& GetCoords() const;
+    const std::vector<Coord2D>& GetCoords() const noexcept;
 
     /**
      * @brief Gets the destroyed boolean.
      * @return The bool signifying the ships destruction.
      */
-    bool IsDestroyed() const;
+    bool IsDestroyed() const noexcept;
 
     /**
      * @brief Incements the hit counter and calls Destroy if the ship was destroyed.

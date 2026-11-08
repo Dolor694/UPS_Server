@@ -9,6 +9,10 @@ Cooldown::Cooldown(const int maxCooldown) : maxCooldown_(maxCooldown), cooldownM
     cooldownMap_[ShotType::LINE_VERT] = 0;
 }
 
+const std::map<ShotType, int>& Cooldown::GetCooldownMap() const noexcept {
+    return cooldownMap_;
+}
+
 bool Cooldown::IsShotAvailable(const ShotType& type) const {
     // single shot is always availible
     if (type == ShotType::SINGLE) {
@@ -62,6 +66,10 @@ settings_(), playerContexts_(), turn_(0) {
 
 const std::array<SingleGameContext, 2>& GameContext::GetPlayerContexts() const {
     return playerContexts_;
+}
+
+const Cooldown& GameContext::GetCooldowns(int player) const {
+    return *(playerContexts_[player].cooldowns);
 }
 
 bool GameContext::GetDemo() const {

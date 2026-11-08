@@ -13,7 +13,7 @@
 #include "Coord2D.h"
 
 /* Enum representing a possible outcome of a shot. */
-enum class PossibleShotResult {
+enum PossibleShotResult {
     MISS,           // A water tile was shot
     HIT,            // A ship was hit
     MINE_HIT,       // A Mine was hit
@@ -23,7 +23,7 @@ enum class PossibleShotResult {
 };
 
 /* Enum representing a type of shot used. */
-enum class ShotType {
+enum ShotType {
     SINGLE,
     AREA_3X3,
     LINE_HORIZ,
@@ -31,7 +31,7 @@ enum class ShotType {
     RADAR_3X3
 };
 
-enum class ShipPlacementOutcome {
+enum ShipPlacementOutcome {
     OUT_OF_BOUNDS,
     SHIP_OVER_SHIP,
     MINE_OVER_SHIP,
@@ -40,7 +40,7 @@ enum class ShipPlacementOutcome {
     SUCCESS
 };
 
-enum class ShotOutcome {
+enum ShotOutcome {
     OUT_OF_BOUNDS,
     WHOLE_FOOTPRINT_SHOT,
     SUCCESS,

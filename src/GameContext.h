@@ -23,6 +23,8 @@ public:
      */
     explicit Cooldown(const int maxCooldown);
 
+    const std::map<ShotType, int>& GetCooldownMap() const noexcept;
+
     /**
      * @brief Checks if a shot is available to be used.
      * @param type The used type of a shot.
@@ -90,6 +92,13 @@ public:
      * @return The player contexts.
      */
     const std::array<SingleGameContext, 2>& GetPlayerContexts() const;
+
+    /**
+     * @brief Gets the players cooldowns.
+     * @param player The player to get cooldowns from.
+     * @return The players cooldowns.
+     */
+    const Cooldown& GetCooldowns(int player) const;
 
     /**
      * @brief Gets the demo value.

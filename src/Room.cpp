@@ -21,7 +21,7 @@ int Room::GetPlayerCount() const {
     return count;
 }
 
-RoomPhase Room::GetPhase() const {
+RoomState Room::GetPhase() const {
     return phase_;
 }
 
@@ -88,7 +88,7 @@ void Room::SetGamemode(ClientHandler& from, const GamemodeMessage& message) {
         throw ProtocolError(ErrorCode::WRONG_STATE, "Only the owner can set the game");
     }
 
-    if (phase_ != RoomPhase::WAITING_FOR_PLAYER && phase_ != RoomPhase::SETUP) {
+    if (phase_ != RoomState::WAITING_FOR_PLAYER && phase_ != RoomState::SETUP) {
         throw ProtocolError(ErrorCode::WRONG_STATE, "Game already set up");
     }
 
@@ -96,7 +96,7 @@ void Room::SetGamemode(ClientHandler& from, const GamemodeMessage& message) {
 }
 
 void Room::SetShips(ClientHandler& from, const ShipsMessage& message) {
-    if (phase_ != RoomPhase::PLACEMENT || !game_) {
+    if (phase_ != RoomState::PLACEMENT || !game_) {
         throw ProtocolError(ErrorCode::WRONG_STATE, "Not in ship placement");
     }
 

@@ -11,25 +11,65 @@
 
 class ClientHandler;
 
-enum class RoomPhase {
+enum RoomState {
     WAITING_FOR_PLAYER,
     SETUP,
     PLACEMENT,
     PLAYING,
-    FINISHED
+    WAITING_FOR_DISCONNECTED,
+    FINISHED,
+    EMPTY
 };
 
-
+enum RoomAction {
+    PLAYER_JOIN,
+    PLAYER_LEFT,
+    PLAYER_DISCONNECT,
+    PLAYER_RECONECTED,
+    SETUP_CONFIRM,
+    SHIPS_PLACED_FIRST,
+    SHIPS_PLACED_SECOND,
+    TIMEOUT,
+    GAME_ENDED,
+    RETURN_TO_LOBBY
+};
 
 class Room {
 private:
     int id_;
-    RoomPhase phase_ = RoomPhase::WAITING_FOR_PLAYER;
+    RoomState phase_ = RoomState::WAITING_FOR_PLAYER;
     std::array<std::weak_ptr<ClientHandler>, 2> players_;
     std::array<bool, 2> shipsPlaced_{false, false};
     GameSettings settings_;
     std::unique_ptr<GameContext> game_ = nullptr;
     int readyCount_ = 0; 
+
+    static inline const std::unordered_map<RoomState, std::unordered_map<RoomAction, RoomState>> roomStateTable = {
+        {RoomState::WAITING_FOR_PLAYER, {
+            { RoomAction::PLAYER_JOIN, RoomState::SETUP },
+            { RoomAction::PLAYER_LEFT, RoomState::EMPTY }
+        }},
+        {RoomState::SETUP, {
+            { RoomAction::PLAYER_LEFT, RoomState::WAITING_FOR_PLAYER },
+            { RoomAction::SETUP_CONFIRM, RoomState::PLACEMENT }
+        }},
+        {RoomState::PLACEMENT, {
+            { RoomAction::PLAYER_LEFT, RoomState::WAITING_FOR_PLAYER },
+            { RoomAction::SHIPS_PLACED_FIRST, RoomState::PLACEMENT },
+            { RoomAction::SHIPS_PLACED_SECOND, RoomState::PLAYING }
+        }},
+        {RoomState::PLAYING, {
+            { RoomAction::PLAYER_DISCONNECT, RoomState::WAITING_FOR_DISCONNECTED },
+            { RoomAction::GAME_ENDED, RoomState::FINISHED }
+        }},
+        {RoomState::WAITING_FOR_DISCONNECTED, {
+            { RoomAction::PLAYER_RECONECTED, RoomState::PLAYING },
+            { RoomAction::TIMEOUT, RoomState::FINISHED }
+        }},
+        {RoomState::FINISHED, {
+            { RoomAction::RETURN_TO_LOBBY, RoomState::SETUP }
+        }}
+    };
 
 public:
     /**
@@ -54,7 +94,7 @@ public:
      * @brief Gets the phase of the room.
      * @return The room phase.
      */
-    RoomPhase GetPhase() const;
+    RoomState GetPhase() const;
 
     /**
      * @brief Gets the opponent.
