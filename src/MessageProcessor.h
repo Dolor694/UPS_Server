@@ -1,50 +1,39 @@
 #pragma once
 
-#include <string>
 #include <functional>
-#include <unordered_map>
-#include <memory>
-#include <stdexcept>
-#include <utility>
 #include <map>
+#include <utility>
 
 #include "ClientHandler.h"
-
-enum class AutomatState {
-    CONNECTED,
-    ENTER_NAME,
-    LOBBY_LISTING,
-    GAME_SETUP,
-    SHIP_PLACEMENT,
-    WAITING_FOR_OPONENT,
-    PLAYING,
-    DISCONNECTED
-};
-
-// Function template for the router
-using messageHandler = std::function<void (std::shared_ptr<ClientHandler>, const std::string&)>;
-
-const std::map<AutomatState, std::map<std::string, AutomatState>> automat = 
-{
-    {}
-};
+#include "MessageParser.h"
 
 class MessageProcessor {
 private:
-    std::unordered_map<std::string, messageHandler> messageHandlerMap_;
+    using Handler = std::function<ClientState(ClientHandler&, const Message&)>;
+    using Key = std::pair<ClientState, MessageType>;
+
+    std::array<ClientState, 8> allStates_;
+    std::map<Key, Handler> table_;
 
 public:
     /**
-     * @brief Constructs the Message processor class.
+     * @brief Constructs the message processor.
      */
     MessageProcessor();
 
     /**
-     * @brief Handles the message based on the message type.
-     * @param clientHandler The client handler which called this message.
-     * @param message The accepted message.
+     * @brief Handles the message based on the client state.
+     * @param client The client who sent the message.
+     * @param message Parsed message.
      */
-    void HandleMessage(const ClientHandler& clientHandler, const std::string& message) const;
+     void HandleMessage(ClientHandler& client, const Message& message) const;
+
 
 private:
+    /**
+     * @brief Adds a handler to the table for all states.
+     * @param type The message type.
+     * @param handler The handler for the message.
+     */
+    void RegisterInAllStates(MessageType type, Handler handler);
 };

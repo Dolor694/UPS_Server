@@ -25,6 +25,16 @@ RoomState Room::GetPhase() const {
     return phase_;
 }
 
+std::string Room::GetOwnerNick() const {
+    for (auto player : players_) {
+        if (!player.expired()) {
+            return player.lock()->GetNick();
+        }
+    }
+
+    return "";
+}
+
 std::shared_ptr<ClientHandler> Room::GetOpponent(const ClientHandler& player) const {
     if (!IsFull()) {
         return nullptr;
@@ -44,7 +54,7 @@ bool Room::IsFull() const {
 }
 
 int Room::AddPlayer(const std::shared_ptr<ClientHandler>& player) {
-    // can not add to a full room
+    // Can't add to a full room
     if (IsFull()) {
         return -1;
     }

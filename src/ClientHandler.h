@@ -20,7 +20,7 @@ enum class ClientState{
     GAME_SETUP,
     WAITING_FOR_SETUP,
     SHIP_PLACEMENT,
-    OPONENT, 
+    WAITING_FOR_OPONENT, 
     PLAYING
 };
 

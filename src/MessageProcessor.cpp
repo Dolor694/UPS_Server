@@ -1,64 +1,62 @@
 #include "MessageProcessor.h"
 
+#include "Protocol.h"
 
-// PUBLIC FUNCTIONS
+#include <variant>
 
 MessageProcessor::MessageProcessor() {
-    messageHandlerMap_["NICK"] = [](std::shared_ptr<ClientHandler> clientHandler, const std::string& args) {
-        if (args.empty()) {
-            clientHandler->SendMessage("ERROR|Name cannot be empty");
-            return;
-        }
-        clientHandler->SetNick(args);
-        clientHandler->SendMessage("OK");
+    // Fill the states
+    allStates_ = {
+        ClientState::AWAIT_HELLO,
+        ClientState::AWAIT_NICK,
+        ClientState::LOBBY,
+        ClientState::GAME_SETUP,
+        ClientState::WAITING_FOR_SETUP,
+        ClientState::SHIP_PLACEMENT,
+        ClientState::WAITING_FOR_OPONENT,
+        ClientState::PLAYING
     };
 
-    messageHandlerMap_["RECONECT"] = [](std::shared_ptr<ClientHandler> clientHandler, const std::string& args) {
-
+    table_[{ClientState::AWAIT_HELLO, MessageType::HELLO}] = [](ClientHandler& client, const Message& message) {
+        client.SendMessage(Protocol::Welcome(client.GetToken()));
+        return ClientState::AWAIT_NICK;
     };
 
-    messageHandlerMap_["GAMEMODE"] = [] (std::shared_ptr<ClientHandler> clientHandler, const std::string& args) {
-
+    table_[{ClientState::AWAIT_NICK, MessageType::NICK}] = [](ClientHandler& client, const Message& message) {
+        std::string nick = std::get<NickMessage>(message.data).nick;
+        client.SetNick(nick);
+        client.SendMessage(Protocol::Ok());
+        return ClientState::LOBBY;
     };
 
-    messageHandlerMap_["SHIPS"] = [] (std::shared_ptr<ClientHandler> clientHandler, const std::string& args) {
-         
+    table_[{ClientState::LOBBY, MessageType::ROOMLIST}] = [](ClientHandler& client, const Message& message){
+        //TODO:
+        return ClientState::LOBBY;
     };
 
-    messageHandlerMap_["SHOOT"] = [] (std::shared_ptr<ClientHandler> clientHandler, const std::string& args) {
-         
+    table_[{ClientState::LOBBY, MessageType::CREATE}] = [](ClientHandler& client, const Message& message){
+        //TODO:
+        return ClientState::WAITING_FOR_OPONENT;
     };
 
-    messageHandlerMap_["PING"] = [] (std::shared_ptr<ClientHandler> clientHandler, const std::string& args) {
-         
-    };
-
-    messageHandlerMap_["QUIT"] = [] (std::shared_ptr<ClientHandler> clientHandler, const std::string& args) {
-         
+    table_[{ClientState::LOBBY, MessageType::JOIN}] = [](ClientHandler& client, const Message& message){
+        //TODO:
     };
 }
 
-void MessageProcessor::HandleMessage(const ClientHandler& clientHandler, const std::string& message) const {
-    std::pair<std::string, std::string> splitMessage;
+void MessageProcessor::HandleMessage(ClientHandler& client, const Message& message) const {
+    auto foundHandler = table_.find({client.GetState(), message.type});
 
-    try {
-        splitMessage = MessageParser::SplitMessage(message);
-    }
-    catch (std::invalid_argument& ex) {
-        // Rethrow the exception, client handles the exceptions.
-        throw;
+    if (foundHandler == table_.end()) {
+        throw ProtocolError(ErrorCode::WRONG_STATE, "Message not allowed in this state");
     }
 
-    // find the message type in the map
-    auto type = messageHandlerMap_.find(splitMessage.first);
-    if (type == messageHandlerMap_.end()) {
-        throw std::invalid_argument("Unknown message type!");
-    } 
-    else {
-        // call the handle function for the message
-        type->second(clientHandler, splitMessage.second);
-    }
+    ClientState newState = foundHandler->second(client, message);
+    client.SetState(newState);
 }
 
-// PRIVATE FUNCTIONS
-
+void MessageProcessor::RegisterInAllStates(MessageType type, Handler handler) {
+    for (ClientState state : allStates_) {
+        table_[{state, type}] = handler;
+    }
+}
