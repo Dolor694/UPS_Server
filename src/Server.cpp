@@ -1,17 +1,19 @@
 #include "Server.h"
 
 
-explicit Server::Server(const Config& config) : config_(config) {
-
-}
+explicit Server::Server(const Config& config) : config_(config), lobby_(config.maxRooms), processor_(lobby_) {}
 
 void Server::Run() {
+    // create the listen socket
     listenSocket_ = CreateListenSocket();
 
+    // run the server loop until stop signal
     while (!serverStop) {
         std::vector<pollfd> fileDescriptors;
+        // 0. index is the listen socket
         fileDescriptors.push_back({listenSocket_, POLLIN, 0});
 
+        // add all clients to poll
         for (auto& client : clients_) {
             short events = POLLIN;
             if (client->GetConnection().WantsToWrite()) {
@@ -20,30 +22,63 @@ void Server::Run() {
             fileDescriptors.push_back({client->GetConnection().GetSocket(), events, 0});
         }
 
+        // poll for events with 1 second timeout
         int ready = poll(fileDescriptors.data(), fileDescriptors.size(), 1000);
         if (ready < 0) {
+            // in case of interrupt keep running
             if (errno == EINTR) {
                 continue;
             }
-            Logger::Instance().Error("poll failed");
+            // poll failed, break the loop
             break;
         }
 
-        for (size_t i = 0; i < fileDescriptors.size(); ++i) {
-            ClientHandler& client = *clients_[i];
+        // process client sockets (start from index 1)
+        for (size_t i = 1; i < fileDescriptors.size(); ++i) {
+            auto& client = clients_[i - 1];
 
+            // read available data
             if (fileDescriptors[i].revents & (POLLIN | POLLHUP | POLLERR)) {
-                client.GetConnection().ReadAvailable();
-                while (auto line = client.GetConnection().NextLine()) {
-                    client.OnLine(*line);
+                client->GetConnection().ReadAvailable();
+                while (auto line = client->GetConnection().NextLine()) {
+                    client->OnLine(*line);
                 }
             }
-            client.GetConnection().Send();
+            // send pending data
+            client->GetConnection().Send();
         }
 
+        // check for client idle time (timeout and ping)
+        auto now = std::chrono::steady_clock::now();
+        for (auto cli = clients_.begin(); cli != clients_.end(); ++cli) {
+            std::unique_ptr<ClientHandler>& client = *cli;
+            std::chrono::milliseconds idleTime = client->GetConnection().IdleFor();
+
+            // close connection if inactive for too long
+            if (idleTime > std::chrono::seconds(40)) {
+                client->GetConnection().Close();
+                continue;
+            }
+
+            // send ping if inactive for 10 seconds
+            if (idleTime > std::chrono::seconds(10) && idleTime < std::chrono::seconds(11)) {
+                client->SendMessage("PING");
+            }
+        }
+
+        // Check for the disconnected timeouts
+        for (auto& room : lobby_.GetRooms()) {
+            if (room->GetPhase() == RoomState::WAITING_FOR_DISCONNECTED) {
+                room->CheckDisconnectTimeout();
+            }
+        }
+
+        // accept new client if listen socket is ready
         if (fileDescriptors[0].revents & POLLIN) {
             AcceptClient();
         }
+
+        // remove closed connections
         RemoveClosed();
     }
 }
@@ -90,4 +125,22 @@ void Server::AcceptClient() {
     std::unique_ptr<ClientHandler> client = std::make_unique<ClientHandler>(clientConnection, parser_, processor_);
 
     clients_.push_back(client);
+}
+
+void Server::RemoveClosed() {
+    // Remove the closed clients
+    for (auto cli = clients_.begin(); cli != clients_.end(); ) {
+        if ((*cli)->GetConnection().IsClosed()) {
+
+            // Handle the disconnect in the room
+            if (auto room = (*cli)->GetRoom()) {
+                room->HandleDisconnect(**cli);
+            }
+            
+            // erase the client from vector
+            cli = clients_.erase(cli);
+        } else {
+            ++cli;
+        }
+    }
 }

@@ -2,18 +2,18 @@
 
 #include <string>
 #include <vector>
-#include <format>
 
 #include "Coord2D.h"
 #include "GameBoard.h"
 #include "GameContext.h"
 #include "ProtocolError.h"
+#include "GameBoard.h"
 
 /* Info about one room */
 struct RoomInfo {
     int id;
     std::string owner;
-    int players;              // 1 nebo 2
+    int players; // 1 or 2
 };
 
 namespace Protocol {
@@ -149,11 +149,11 @@ std::string DisconnectLeft();
 
 /**
  * @brief Creates the recovery message.
+ * @param game The game context.
+ * @param playerIndex The player index in the game.
  * @return The recovery message.
  */
-std::string Recover(...);   //TODO:
-// std::string Game(...);   //TODO:
-
+std::string Recover(const GameContext& game, int playerIndex);
 
 // All helpers transform an object to string for sending the message.
 
@@ -198,4 +198,12 @@ std::string ToString(PossibleShotResult result);
  * @return The string representation of the shot type.
  */
 std::string ToString(ShotType type);
+
+/**
+ * @brief Transforms a game board to string.
+ * @param board The board to be transformed.
+ * @param mask The indicator if the board should be masked.
+ * @return The string represntation of the board.
+ */
+std::string ToString(const GameBoard& board, bool mask);
 }

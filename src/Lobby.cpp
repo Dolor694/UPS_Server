@@ -3,8 +3,6 @@
 Lobby::Lobby(size_t maxRooms) : maxRooms_(maxRooms) {}
 
 std::vector<RoomInfo> Lobby::ListRooms() const {
-    std::shared_lock<std::shared_mutex> lock(mutex_);
-
     std::vector<RoomInfo> roomsInformation;
 
     // Get the information from every room 
@@ -15,9 +13,29 @@ std::vector<RoomInfo> Lobby::ListRooms() const {
     return roomsInformation;
 }
 
-std::shared_ptr<Room> Lobby::CreateRoom(const std::shared_ptr<ClientHandler>& client) {
-    std::unique_lock<std::shared_mutex> lock(mutex_);
+const std::vector<std::shared_ptr<Room>>& Lobby::GetRooms() const {
+    std::vector<std::shared_ptr<Room>> allRooms;
+    allRooms.reserve(rooms_.size());
 
+    for (const auto& [id, room] : rooms_) {
+        allRooms.push_back(room);
+    }
+
+    return allRooms;
+}
+
+std::shared_ptr<Room> Lobby::FindRoomByToken(const std::string& token) {
+    for (const auto& [id, room] : rooms_) {
+        // Check if the token matches any players token
+        if (room->GetPhase() == RoomState::WAITING_FOR_DISCONNECTED && room->HasToken(token)) {
+            return room;
+        }
+    }
+    
+    return nullptr;
+}
+
+std::shared_ptr<Room> Lobby::CreateRoom(const std::shared_ptr<ClientHandler>& client) {
     if (rooms_.size() >= maxRooms_) {
         throw ProtocolError(ErrorCode::BAD_VALUE, "Maximum number of rooms reached");
     }
@@ -35,8 +53,6 @@ std::shared_ptr<Room> Lobby::CreateRoom(const std::shared_ptr<ClientHandler>& cl
 }
 
 void Lobby::JoinRoom(int roomId, const std::shared_ptr<ClientHandler>& client) {
-    std::unique_lock<std::shared_mutex> lock(mutex_);
-
     auto room = rooms_.find(roomId);
 
     if (room == rooms_.end()) {
@@ -58,7 +74,5 @@ void Lobby::JoinRoom(int roomId, const std::shared_ptr<ClientHandler>& client) {
 }
 
 void Lobby::DestroyRoom(int roomId) {
-    std::unique_lock<std::shared_mutex> lock(mutex_);
-
     rooms_.erase(roomId);
 }

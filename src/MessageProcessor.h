@@ -3,15 +3,19 @@
 #include <functional>
 #include <map>
 #include <utility>
+#include <memory>
 
+#include "ProtocolError.h"
 #include "ClientHandler.h"
 #include "MessageParser.h"
+#include "Lobby.h"
 
 class MessageProcessor {
 private:
     using Handler = std::function<ClientState(ClientHandler&, const Message&)>;
     using Key = std::pair<ClientState, MessageType>;
 
+    Lobby& lobby_;
     std::array<ClientState, 8> allStates_;
     std::map<Key, Handler> table_;
 
@@ -19,7 +23,7 @@ public:
     /**
      * @brief Constructs the message processor.
      */
-    MessageProcessor();
+    explicit MessageProcessor(Lobby& lobby);
 
     /**
      * @brief Handles the message based on the client state.

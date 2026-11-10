@@ -76,6 +76,14 @@ bool GameContext::GetDemo() const {
     return settings_.demo;
 }
 
+int GameContext::GetTurn() const {
+    return turn_;
+}
+
+const GameSettings& GameContext::GetSettings() const {
+    return settings_;
+}
+
 void GameContext::SetDemo(const bool demo) {
     settings_.demo = demo;
 }
@@ -118,8 +126,14 @@ std::string GameContext::GetPlayerOnTurnName() const {
     return playerContexts_[turn_].playerName;
 }
 
-bool GameContext::IsPlayerLost(const int playerNum) const {
-    return playerContexts_[playerNum].board->AreAllShipsSunk();
+bool GameContext::IsOver() const {
+    for (auto& context : playerContexts_) {
+        if (context.board->AreAllShipsSunk()) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void GameContext::EndTurn() {

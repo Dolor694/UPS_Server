@@ -101,10 +101,22 @@ public:
     const Cooldown& GetCooldowns(int player) const;
 
     /**
+     * @brief Gets the settings of the game.
+     * @return The settings.
+     */
+    const GameSettings& GetSettings() const;
+
+    /**
      * @brief Gets the demo value.
      * @return The demo value.
      */
     bool GetDemo() const;
+
+    /**
+     * @brief Gets the players turn.
+     * @return The players turn.
+     */
+    int GetTurn() const;
 
     /**
      * @brief Sets the demo setting.
@@ -136,10 +148,10 @@ public:
     std::string GetPlayerOnTurnName() const;
 
     /**
-     * @brief Check if the player is lost.
-     * @param playerNum The number of the player. (0, 1)
+     * @brief Check if the game is over.
+     * @return True if the game ended, False otherwise.
      */
-    bool IsPlayerLost(const int playerNum) const;
+    bool IsOver() const;
 
     /**
      * @brief Swaps turn and decreases players cooldowns. 

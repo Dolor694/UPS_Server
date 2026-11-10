@@ -35,6 +35,10 @@ std::string Room::GetOwnerNick() const {
     return "";
 }
 
+const std::unique_ptr<GameContext>& Room::GetGameContext() const {
+    return game_;
+}
+
 std::shared_ptr<ClientHandler> Room::GetOpponent(const ClientHandler& player) const {
     if (!IsFull()) {
         return nullptr;
@@ -49,8 +53,20 @@ std::shared_ptr<ClientHandler> Room::GetOpponent(const ClientHandler& player) co
     return players_[index ^ 1].lock();
 }
 
+std::shared_ptr<ClientHandler> Room::GetStartingPlayer() const {
+    return players_[0].lock();
+}
+
+bool Room::HasToken(const std::string& token) const {
+    return tokens_[0] == token || tokens_[1] == token;
+}
+
 bool Room::IsFull() const {
     return (GetPlayerCount() >= 2);
+}
+
+bool Room::AreAllShipsSet() const {
+    return (shipsPlaced_[0] && shipsPlaced_[1]);
 }
 
 int Room::AddPlayer(const std::shared_ptr<ClientHandler>& player) {
@@ -62,6 +78,7 @@ int Room::AddPlayer(const std::shared_ptr<ClientHandler>& player) {
     for (size_t i = 0; i < players_.size(); ++i) {
         if (players_[i].expired()) {
             players_[i] = player;
+            tokens_[i] = player->GetToken();
             return static_cast<int>(i);
         }
     }
@@ -85,6 +102,7 @@ bool Room::RemovePlayer(const std::shared_ptr<ClientHandler>& player) {
         // if the reference is the same release the reference
         if (player.get() == current.get()) {
             players_[i].reset();
+            tokens_[i].clear();
             return true;
         }
     }
@@ -102,7 +120,13 @@ void Room::SetGamemode(ClientHandler& from, const GamemodeMessage& message) {
         throw ProtocolError(ErrorCode::WRONG_STATE, "Game already set up");
     }
 
+    // Set the demo
     settings_.demo = message.demo;
+    phase_ = RoomState::PLACEMENT;
+
+    // Create the game
+    game_ = std::make_unique<GameContext>(settings_, players_[0].lock()->GetNick(), players_[1].lock()->GetNick());
+    game_->SetDemo(message.demo);
 }
 
 void Room::SetShips(ClientHandler& from, const ShipsMessage& message) {
@@ -129,27 +153,149 @@ void Room::SetShips(ClientHandler& from, const ShipsMessage& message) {
     }
 
     shipsPlaced_[index] = true;
-    from.SetState(ClientState::WAITING_FOR_SETUP);
 
-    if (shipsPlaced_[0] && shipsPlaced_[1]) {
-        //TODO: Send the ready message and the turn to a player
+    // Set the room phase to playing
+    if (AreAllShipsSet()) {
+        phase_ = RoomState::PLAYING;
     }
 }
 
-void Shoot(ClientHandler& from, const ShootMessage& message) {
-    //TODO: Implement the method
+ShotReport Room::Shoot(ClientHandler& from, const ShootMessage& message) {
+    if (phase_ != RoomState::PLAYING || !game_) {
+        throw ProtocolError(ErrorCode::WRONG_STATE, "The game is not running");
+    }
+
+    // Shoot
+    ShotReport report = game_->Shoot(message.coord, message.type);
+
+    if (report.outcome != ShotOutcome::SUCCESS) {
+        throw ProtocolError(ErrorCode::BAD_VALUE, ToString(report.outcome));
+    }
+
+    return report;
+}
+
+bool Room::IsGameOver() const {
+    return game_->IsOver();
+}
+
+void Room::CheckDisconnectTimeout() {
+    if (!isWaitingForReconnect_ || phase_ != RoomState::WAITING_FOR_DISCONNECTED) {
+        return;
+    }
+
+    auto now = std::chrono::steady_clock::now();
+    auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - disconnectTime_).count();
+
+    // If the player hasn't reconnected in time end the game
+    if (elapsed >= 30) {
+        int winnerIndex = disconnectedPlayerIndex_ ^ 1;
+        std::shared_ptr<ClientHandler> winner = players_[winnerIndex].lock();
+
+        if (winner) {
+            winner->SendMessage(Protocol::Over(true));
+            winner->SetState(ClientState::LOBBY);
+        }
+
+        phase_ = RoomState::FINISHED;
+        isWaitingForReconnect_ = false;
+    }
+}
+
+void Room::HandleDisconnect(const ClientHandler& player) {
+    if (phase_ != RoomState::PLAYING) {
+        return;
+    }
+
+    int index = player.GetPlayerIndex();
+    if (index != 0 && index != 1) {
+        return;
+    }
+
+    // Set the values indicating the disconnection
+    disconnectedPlayerIndex_ = index;
+    isWaitingForReconnect_ = true;
+    disconnectTime_ = std::chrono::steady_clock::now();
+    phase_ = RoomState::WAITING_FOR_DISCONNECTED;
+
+    // Notify the opponent
+    std::shared_ptr<ClientHandler> opponent = GetOpponent(player);
+    if (opponent) {
+        opponent->SendMessage(Protocol::DisconnectTimeout(30));
+    }
+}
+
+void Room::HandleReconnect(std::shared_ptr<ClientHandler> player, const std::string& token) {
+    if (!isWaitingForReconnect_ || phase_ != RoomState::WAITING_FOR_DISCONNECTED) {
+        return;
+    }
+
+    // Determine player index based on token
+    int index = -1;
+    if (tokens_[0] == token) {
+        index = 0;
+    } 
+    else if (tokens_[1] == token) {
+        index = 1;
+    }
+
+    if (index != disconnectedPlayerIndex_) {
+        return;
+    }
+
+    // Restore room state and clear disconnect flags
+    isWaitingForReconnect_ = false;
+    disconnectedPlayerIndex_ = -1;
+    phase_ = RoomState::PLAYING;
+
+    // Update the room's weak_ptr reference to the new client handler
+    players_[index] = player;
+
+    // Set room and player index on the client handler
+    player->SetRoom(shared_from_this(), index);
+    player->SetState(ClientState::PLAYING);
+
+    // Send recovered game state to the reconnected player
+    if (game_) {
+        player->SendMessage(Protocol::Recover(*game_, index));
+    }
+
+    // Notify the opponent
+    std::shared_ptr<ClientHandler> opponent = GetOpponent(*player);
+    if (opponent) {
+        opponent->SendMessage(Protocol::OpponentOnline()); 
+    }
 }
 
 // PRIVATE FUNCTIONS
 
 std::string Room::ToString(const ShipPlacementOutcome& outcome) {
-    static const std::unordered_map<ShipPlacementOutcome, std::string> map = { {ShipPlacementOutcome::SUCCESS, "Success"},
-                                                                               {ShipPlacementOutcome::OUT_OF_BOUNDS, "Out of bounds"},
-                                                                               {ShipPlacementOutcome::SHIP_OVER_SHIP, "Ship placed over ship"},
-                                                                               {ShipPlacementOutcome::MINE_OVER_SHIP, "Mine placed over ship"},
-                                                                               {ShipPlacementOutcome::WRONG_AMOUNT_OF_SHIPS, "Wrong ammount of ships"},
-                                                                               {ShipPlacementOutcome::WRONG_SHIP_LENGTHS, "Wrong ship lengths of the ships"} };
+    static const std::unordered_map<ShipPlacementOutcome, std::string> map = {
+        { ShipPlacementOutcome::SUCCESS, "Success" },
+        { ShipPlacementOutcome::OUT_OF_BOUNDS, "Out of bounds" },
+        { ShipPlacementOutcome::SHIP_OVER_SHIP, "Ship placed over ship" },
+        { ShipPlacementOutcome::MINE_OVER_SHIP, "Mine placed over ship" },
+        { ShipPlacementOutcome::WRONG_AMOUNT_OF_SHIPS, "Wrong ammount of ships" },
+        { ShipPlacementOutcome::WRONG_SHIP_LENGTHS, "Wrong ship lengths of the ships" }
+    };
     
+    auto out = map.find(outcome);
+    
+    if (out != map.end()) {
+        return out->second;
+    }
+
+    return "Unknown error";
+}
+
+std::string Room::ToString(const ShotOutcome& outcome) {
+    static const std::unordered_map<ShotOutcome, std::string> map = {
+        { ShotOutcome::SUCCESS, "Success" },
+        { ShotOutcome::ON_COOLDOWN, "Shot type is on cooldown" },
+        { ShotOutcome::OUT_OF_BOUNDS, "Shot out of bounds" },
+        { ShotOutcome::WHOLE_FOOTPRINT_SHOT, "Tiles already shot" }
+    };
+
     auto out = map.find(outcome);
     
     if (out != map.end()) {

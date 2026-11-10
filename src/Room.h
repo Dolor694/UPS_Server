@@ -5,6 +5,7 @@
 #include <array>
 #include <optional>
 #include <unordered_map>
+#include <chrono>
 
 #include "GameContext.h"
 #include "MessageParser.h"
@@ -21,15 +22,19 @@ enum RoomState {
     EMPTY
 };
 
-class Room {
+class Room : public std::enable_shared_from_this<Room> {
 private:
     int id_;
+    int readyCount_ = 0;
+    int disconnectedPlayerIndex_ = -1;
     RoomState phase_ = RoomState::WAITING_FOR_PLAYER;
     std::array<std::weak_ptr<ClientHandler>, 2> players_;
+    std::array<std::string, 2> tokens_;
     std::array<bool, 2> shipsPlaced_{false, false};
     GameSettings settings_;
     std::unique_ptr<GameContext> game_ = nullptr;
-    int readyCount_ = 0; 
+    std::chrono::steady_clock::time_point disconnectTime_;
+    bool isWaitingForReconnect_ = false;
 
 public:
     /**
@@ -63,11 +68,36 @@ public:
     std::string GetOwnerNick() const;
 
     /**
+     * @brief Gets the game context of the room.
+     * @return The game context.
+     */
+    const std::unique_ptr<GameContext>& GetGameContext() const;
+
+    /**
      * @brief Gets the opponent.
      * @param player The player whose oponent needs to be gotten.
      * @return The opponent.
      */
     std::shared_ptr<ClientHandler> GetOpponent(const ClientHandler& player) const;
+
+    /**
+     * @brief Gets the starting player.
+     * @return The starting player.
+     */
+    std::shared_ptr<ClientHandler> GetStartingPlayer() const;
+
+    /**
+     * @brief Checks if the room has a token.
+     * @param token The token to be looked for.
+     * @return True if the token is in the room, False otherwise.
+     */
+    bool HasToken(const std::string& token) const;
+
+    /**
+     * @brief Checks if both players has set their ships.
+     * @return True if both players have their ships set, False otherwise.
+     */
+    bool AreAllShipsSet() const;
 
     /**
      * @brief Checks if the room if full.
@@ -107,8 +137,35 @@ public:
      * @brief Shoots to the board of the other player.
      * @param from The player shooting.
      * @param message The message of the shot.
+     * @return The report of the shot.
      */
-    void Shoot(ClientHandler& from, const ShootMessage& message);
+    ShotReport Shoot(ClientHandler& from, const ShootMessage& message);
+
+    /**
+     * @brief Checks if the game is over.
+     * @return True if the game is over, False otherwise.
+     */
+    bool IsGameOver() const;
+
+    // Handlers for the disconnection and reconnection
+
+    /**
+     * @brief Checks if the timeout for the disconnection has ran out.
+     */
+    void CheckDisconnectTimeout();
+
+    /**
+     * @brief Handles the disconnect of the player.
+     * @param player The player who disconnected.
+     */
+    void HandleDisconnect(const ClientHandler& player);
+
+    /**
+     * @brief Handles the reconnection of the player.
+     * @param player The reconnecting player.
+     * @param token The players token.
+     */
+    void HandleReconnect(std::shared_ptr<ClientHandler> player, const std::string& token);
 
 
 private: 
@@ -118,4 +175,11 @@ private:
      * @return The string of the outcome.
      */
     std::string ToString(const ShipPlacementOutcome& outcome);
+
+    /**
+     * @brief Transforms the shot outcome to string.
+     * @param outcome The outcome of the shot.
+     * @return The string of the outcome.
+     */
+    std::string ToString(const ShotOutcome& outcome);
 };

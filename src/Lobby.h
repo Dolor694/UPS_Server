@@ -9,12 +9,7 @@
 #include "ClientHandler.h"
 #include "Room.h"
 #include "ProtocolError.h"
-
-struct RoomInfo {
-    int id;
-    std::string owner;
-    int playerCount;
-};
+#include "Protocol.h"
 
 class Lobby {
 private:
@@ -35,6 +30,19 @@ public:
      * @return The list of the rooms.
      */
     std::vector<RoomInfo> ListRooms() const;
+
+    /**
+     * @brief Gets all rooms.
+     * @return All rooms.
+     */
+    const std::vector<std::shared_ptr<Room>>& GetRooms() const;
+
+    /**
+     * @brief Finds a room in the lobby by a token.
+     * @param token The token provided by reconnecting player.
+     * @return The room found.
+     */
+    std::shared_ptr<Room> FindRoomByToken(const std::string& token);
 
     /**
      * @brief Creates a new room.

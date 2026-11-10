@@ -54,7 +54,7 @@ void ClientHandler::ProcessMessage(const std::string& message) {
     // parse and process the message
     try {
         Message parsedMessage = parser_.ParseMessage(message);
-        processor_.HandleMessage(*this, message);
+        processor_.HandleMessage(*this, parsedMessage);
     }
     // catch incorrect messages
     catch (const ProtocolError& e) {

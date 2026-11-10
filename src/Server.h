@@ -22,6 +22,7 @@ class Server {
 private:
     Config config_;
     int listenSocket_ = -1;
+    Lobby lobby_;
     MessageParser parser_;
     MessageProcessor processor_;
     std::vector<std::unique_ptr<ClientHandler>> clients_;

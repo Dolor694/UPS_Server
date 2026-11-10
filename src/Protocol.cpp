@@ -1,6 +1,11 @@
 #include "Protocol.h"
 
 #include <unordered_map>
+#include <map>
+#include <format>
+#include <utility>
+
+#include "Tile.h"
 
 // Basic comunication
 
@@ -157,10 +162,26 @@ std::string Protocol::DisconnectLeft() {
 }
 
 
-//TODO:
-// std::string Protocol::Recover(...) {
+std::string Protocol::Recover(const GameContext& game, int playerIndex) {
+    const std::array<SingleGameContext, 2>& contexts = game.GetPlayerContexts();
 
-// }
+    // Mask the enemy board if the game is not in the demo mode
+    bool mask = !game.GetSettings().demo;
+
+    int enemyIndex = playerIndex == 0 ? 1 : 0;
+
+    std::string myBoard = ToString(*contexts[playerIndex].board, false);
+    std::string enemyBoard = ToString(*contexts[enemyIndex].board, mask);
+
+    std::string myCooldowns = Cooldowns(*contexts[playerIndex].cooldowns);
+    std::string enemyCooldowns = Cooldowns(*contexts[enemyIndex].cooldowns);
+
+    bool myTurn = game.GetTurn() == playerIndex ? true : false;
+
+    std::string turn = Turn(myTurn);
+
+    return std::format("RECOVER|{}:{};{}:{};{}", myBoard, enemyBoard, myCooldowns, enemyCooldowns, turn);
+}
 
 // Helpers
 
@@ -256,4 +277,48 @@ std::string Protocol::ToString(ShotType type) {
     }
 
     return message->second;
+}
+
+std::string Protocol::ToString(const GameBoard& board, bool mask) {
+    // The map of tile combinations to their string representation
+    static const std::map<std::pair<TileState, TileType>, char> tileMap = {
+        { {TileState::UNKNOWN, TileType::EMPTY}, '1' },
+        { {TileState::UNKNOWN, TileType::SHIP}, '2' },
+        { {TileState::UNKNOWN, TileType::MINE}, '3' },
+        { {TileState::REVEALED, TileType::EMPTY}, '4' },
+        { {TileState::REVEALED, TileType::SHIP}, '5' },
+        { {TileState::REVEALED, TileType::MINE}, '6' },
+        { {TileState::SHOT, TileType::EMPTY}, '7' },
+        { {TileState::SHOT, TileType::SHIP}, '8' },
+        { {TileState::SHOT, TileType::MINE}, '9' },
+    };
+
+    std::string boardOut;
+
+    // If the mask is on, replace all unknown states with '0'
+    const Matrix<Tile>& grid = board.GetGrid();
+
+    // Extract the grid data
+    bool first = true;
+    for (size_t i = 0; i < grid.GetRows(); ++i) {
+        for (size_t j = 0; j < grid.GetCols(); ++j) {
+            const Tile& tile = grid(i, j);
+            if (!first) {
+                boardOut += ',';
+            }
+
+            if (mask && tile.state == TileState::UNKNOWN) {
+                boardOut += '0';
+            }
+            else {
+                auto tileCode = tileMap.find({tile.state, tile.type});
+
+                boardOut += tileCode->second;
+            }
+
+            first = false;
+        }
+    }
+
+    return boardOut;
 }
