@@ -13,7 +13,7 @@ std::vector<RoomInfo> Lobby::ListRooms() const {
     return roomsInformation;
 }
 
-const std::vector<std::shared_ptr<Room>>& Lobby::GetRooms() const {
+std::vector<std::shared_ptr<Room>> Lobby::GetRooms() const {
     std::vector<std::shared_ptr<Room>> allRooms;
     allRooms.reserve(rooms_.size());
 

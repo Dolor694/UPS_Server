@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <memory>
 #include <csignal>
+#include <format>
 
 #include "MessageParser.h"
 #include "Server.h"
@@ -72,7 +73,7 @@ int main(int argc, char** argv) {
         serverConfiguration = LoadConfig(argv[1]);
     }
     catch (std::exception& ex) {
-        std::cerr << "Error: " << ex.what();
+        std::cerr << std::format("Error: {}\n", ex.what());
         return EXIT_FAILURE;
     }
 
@@ -86,6 +87,7 @@ int main(int argc, char** argv) {
     Logger::Instance().Init("server.log");
 
     // create and run the server
+    std::cout << std::format("Server is listenning on {}:{}", serverConfiguration.ip, serverConfiguration.port) << std::endl;
     std::unique_ptr<Server> server = std::make_unique<Server>(serverConfiguration);
     server->Run();
 

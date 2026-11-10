@@ -3,7 +3,7 @@
 #include <stdexcept>
 
 GameBoard::GameBoard(size_t rows, size_t cols, size_t shipCount) :
-        shipsAfloat_(shipCount), shipCount_(shipCount), sunkShips_(), grid_(Matrix<Tile>(rows, cols)) {}
+        shipsAfloat_(shipCount), shipCount_(shipCount), grid_(Matrix<Tile>(rows, cols)) {}
 
 const std::unordered_set<std::shared_ptr<Ship>>& GameBoard::GetSunkShips() const {
     return sunkShips_;
@@ -36,13 +36,13 @@ ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
 
     // If the footprint was empty, the shot was out of bounds
     if (footprint.empty()) {
-        report.outcome = ShotOutcome::OUT_OF_BOUNDS;
+        report.outcome = ShotOutcome::SHOT_OUT_OF_BOUNDS;
         return report;
     }
 
     // If the validation refused the shot pass the output outside of the function.
     ShotOutcome validatedOutcome = ValidateShot(footprint);
-    if (validatedOutcome != ShotOutcome::SUCCESS) {
+    if (validatedOutcome != ShotOutcome::SHOT_SUCCESS) {
         report.outcome = validatedOutcome;
         return report;
     }
@@ -75,7 +75,7 @@ ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
         }
     }
 
-    report.outcome = ShotOutcome::SUCCESS;
+    report.outcome = ShotOutcome::SHOT_SUCCESS;
     return report;
 }
 
@@ -239,7 +239,7 @@ ShotOutcome GameBoard::ValidateShot(std::vector<Coord2D>& shots) {
     }
 
     if (!shots.empty()) {
-        return ShotOutcome::SUCCESS;
+        return ShotOutcome::SHOT_SUCCESS;
     }
 
     return ShotOutcome::WHOLE_FOOTPRINT_SHOT;
@@ -257,6 +257,8 @@ std::pair<Coord2D, PossibleShotResult> GameBoard::GetShotTileResult(const Coord2
         case (TileType::MINE):
             return std::pair(coord, PossibleShotResult::MINE_HIT);
     }
+
+    return std::pair(coord, PossibleShotResult::MISS);
 }
 
 std::pair<Coord2D, PossibleShotResult> GameBoard::GetScanTileResult(const Coord2D& coord) const {
@@ -270,6 +272,8 @@ std::pair<Coord2D, PossibleShotResult> GameBoard::GetScanTileResult(const Coord2
         case (TileType::MINE):
             return std::pair(coord, PossibleShotResult::REVEALED_MINE);
     }
+
+    return std::pair(coord, PossibleShotResult::REVEALED_EMPTY);
 }
 
 

@@ -108,7 +108,7 @@ ShotReport GameContext::Shoot(const Coord2D& shot, const ShotType& type) {
     report = playerContexts_[shotPlayer].board->Shoot(shot, type);
 
     // Set cooldown of the shooting player to max if a special shot was used and the shot was executed
-    if (type != ShotType::SINGLE && report.outcome == ShotOutcome::SUCCESS) {
+    if (type != ShotType::SINGLE && report.outcome == ShotOutcome::SHOT_SUCCESS) {
         playerContexts_[shootingPlayer].cooldowns->UseShot(type);
     }
 

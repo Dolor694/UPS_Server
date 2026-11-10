@@ -90,5 +90,5 @@ public:
     /**
      * @brief Closes the socket after sending one last message.
      */
-    void Connection::CloseAfterSend();
+    void CloseAfterSend();
 };

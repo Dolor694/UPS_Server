@@ -1,7 +1,9 @@
 #include "Server.h"
 
 
-explicit Server::Server(const Config& config) : config_(config), lobby_(config.maxRooms), processor_(lobby_) {}
+Server::Server(const Config& config) : config_(config), lobby_(config.maxRooms), processor_(lobby_) {
+    clients_.reserve((config_.maxRooms) * 2);
+}
 
 void Server::Run() {
     // create the listen socket
@@ -120,11 +122,9 @@ void Server::AcceptClient() {
         return;
     }
 
+    // Create the new connection and place it into the vector
     std::unique_ptr<Connection> clientConnection = std::make_unique<Connection>(clientSocket);
-
-    std::unique_ptr<ClientHandler> client = std::make_unique<ClientHandler>(clientConnection, parser_, processor_);
-
-    clients_.push_back(client);
+    clients_.emplace_back(std::make_unique<ClientHandler>(std::move(clientConnection), parser_, processor_));
 }
 
 void Server::RemoveClosed() {

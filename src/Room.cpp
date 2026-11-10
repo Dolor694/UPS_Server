@@ -1,6 +1,7 @@
 #include "Room.h"
 
 #include "ClientHandler.h"
+#include "Protocol.h"
 
 Room::Room(int id) : id_(id) {}
 
@@ -168,7 +169,7 @@ ShotReport Room::Shoot(ClientHandler& from, const ShootMessage& message) {
     // Shoot
     ShotReport report = game_->Shoot(message.coord, message.type);
 
-    if (report.outcome != ShotOutcome::SUCCESS) {
+    if (report.outcome != ShotOutcome::SHOT_SUCCESS) {
         throw ProtocolError(ErrorCode::BAD_VALUE, ToString(report.outcome));
     }
 
@@ -304,9 +305,9 @@ std::string Room::ToString(const ShipPlacementOutcome& outcome) {
 
 std::string Room::ToString(const ShotOutcome& outcome) {
     static const std::unordered_map<ShotOutcome, std::string> map = {
-        { ShotOutcome::SUCCESS, "Success" },
+        { ShotOutcome::SHOT_SUCCESS, "Success" },
         { ShotOutcome::ON_COOLDOWN, "Shot type is on cooldown" },
-        { ShotOutcome::OUT_OF_BOUNDS, "Shot out of bounds" },
+        { ShotOutcome::SHOT_OUT_OF_BOUNDS, "Shot out of bounds" },
         { ShotOutcome::WHOLE_FOOTPRINT_SHOT, "Tiles already shot" }
     };
 

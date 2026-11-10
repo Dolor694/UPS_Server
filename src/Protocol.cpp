@@ -231,8 +231,8 @@ std::string Protocol::ToString(ShipPlacementOutcome outcome) {
 
 std::string Protocol::ToString(ShotOutcome outcome) {
     static const std::unordered_map<ShotOutcome, std::string> shotMap = {
-        { ShotOutcome::SUCCESS, "Success" },
-        { ShotOutcome::OUT_OF_BOUNDS, "The shot was aimed out of bounds" },
+        { ShotOutcome::SHOT_SUCCESS, "Success" },
+        { ShotOutcome::SHOT_OUT_OF_BOUNDS, "The shot was aimed out of bounds" },
         { ShotOutcome::WHOLE_FOOTPRINT_SHOT, "All tiles affected by the shot were already shot" },
         { ShotOutcome::ON_COOLDOWN, "The shot type used is on cooldown" }
     };

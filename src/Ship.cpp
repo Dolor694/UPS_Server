@@ -11,18 +11,18 @@ Ship::Ship(const Coord2D& start, const Coord2D& end) {
     size_ = coords_.size();
 };
 
-size_t Ship::GetSize() const {
+size_t Ship::GetSize() const noexcept {
     return size_;
 }
 
-size_t Ship::GetHits() const { 
+size_t Ship::GetHits() const noexcept { 
     return hits_;
 }
-const std::vector<Coord2D>& Ship::GetCoords() const {
+const std::vector<Coord2D>& Ship::GetCoords() const noexcept {
     return coords_;
 }
 
-bool Ship::IsDestroyed() const {
+bool Ship::IsDestroyed() const noexcept {
     return isSunk_;
 }
 
@@ -36,7 +36,7 @@ bool Ship::Hit(const size_t amountOfHits) {
     return isSunk_;
 }
 
-void Ship::Destroy() {
+void Ship::Destroy() noexcept {
     isSunk_ = true;
 }
 
@@ -60,7 +60,7 @@ std::vector<Coord2D> Ship::CalculateCoordinates(const size_t rowStart, const siz
 }
 
 
-std::vector<Coord2D> CalculateBetweenCoordinates(const Coord2D& start, const Coord2D& end) {
+std::vector<Coord2D> Ship::CalculateBetweenCoordinates(const Coord2D& start, const Coord2D& end) {
     std::vector<Coord2D> coordinates;
 
     if (start.mRow == end.mRow) {

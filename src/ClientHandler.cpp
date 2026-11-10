@@ -1,6 +1,7 @@
 #include "ClientHandler.h"
 
 #include "Room.h"
+#include "MessageProcessor.h"
 
 ClientHandler::ClientHandler(std::unique_ptr<Connection> connection, const MessageParser& parser, const MessageProcessor& processor) : 
     connection_(std::move(connection)), parser_(parser), processor_(processor), token_(GenerateToken()) {}

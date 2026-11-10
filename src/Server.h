@@ -8,6 +8,8 @@
 #include <csignal>
 
 #include "ClientHandler.h"
+#include "Lobby.h"
+#include "MessageProcessor.h"
 
 extern volatile sig_atomic_t serverStop;
 

@@ -6,11 +6,11 @@
 
 #include "Connection.h"
 #include "MessageParser.h"
-#include "MessageProcessor.h"
 #include "Logger.h"
 
-// forward declaration of the room class
+// forward declaration of the classes
 class Room;
+class MessageProcessor;
 
 /* An enum class representing the state of the client */
 enum class ClientState{

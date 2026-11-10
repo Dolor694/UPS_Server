@@ -209,8 +209,6 @@ const std::unordered_map<std::string, ParseFunction> parserMap = {
 
 /*** THE MESSAGE PARSER CLASS ***/
 
-MessageParser::MessageParser() {}
-
 Message MessageParser::ParseMessage(const std::string& message) const {
     auto [messageType, payload] = SplitMessage(message);
 

@@ -35,7 +35,7 @@ public:
      * @brief Gets all rooms.
      * @return All rooms.
      */
-    const std::vector<std::shared_ptr<Room>>& GetRooms() const;
+    std::vector<std::shared_ptr<Room>> GetRooms() const;
 
     /**
      * @brief Finds a room in the lobby by a token.

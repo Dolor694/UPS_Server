@@ -41,9 +41,9 @@ enum ShipPlacementOutcome {
 };
 
 enum ShotOutcome {
-    OUT_OF_BOUNDS,
+    SHOT_OUT_OF_BOUNDS,
     WHOLE_FOOTPRINT_SHOT,
-    SUCCESS,
+    SHOT_SUCCESS,
     ON_COOLDOWN
 };
 
@@ -69,7 +69,7 @@ public:
      * @param cols The amount of columns of the board (deflaut = 10).
      * @param shipCount The amount of ships placed in the beginning of the game.
      */
-    GameBoard(size_t rows = 10, size_t cols = 10, size_t shipCount);
+    GameBoard(size_t rows = 10, size_t cols = 10, size_t shipCount = 5);
 
     /**
      * @brief Gets the set of sunk ships.
