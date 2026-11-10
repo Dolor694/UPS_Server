@@ -41,7 +41,7 @@ void Server::Run() {
             if (fileDescriptors[i].revents & (POLLIN | POLLHUP | POLLERR)) {
                 client->GetConnection().ReadAvailable();
                 while (auto line = client->GetConnection().NextLine()) {
-                    client->OnLine(*line);
+                    client->ProcessMessage(*line);
                 }
             }
             // send pending data

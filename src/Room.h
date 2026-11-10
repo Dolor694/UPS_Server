@@ -26,6 +26,7 @@ class Room : public std::enable_shared_from_this<Room> {
 private:
     int id_;
     int readyCount_ = 0;
+    int ownerIndex_ = 0;
     int disconnectedPlayerIndex_ = -1;
     RoomState phase_ = RoomState::WAITING_FOR_PLAYER;
     std::array<std::weak_ptr<ClientHandler>, 2> players_;
@@ -167,6 +168,10 @@ public:
      */
     void HandleReconnect(std::shared_ptr<ClientHandler> player, const std::string& token);
 
+    /**
+     * @brief Resets the room to the initial state.
+     */
+    void ResetGame();
 
 private: 
     /**

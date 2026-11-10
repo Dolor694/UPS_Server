@@ -21,6 +21,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     // Register the handlers for incoming messages
 
     table_[{ClientState::AWAIT_HELLO, MessageType::HELLO}] = [](ClientHandler& client, const Message& message) {
+        // send welcome message with token
         client.SendMessage(Protocol::Welcome(client.GetToken()));
         return ClientState::AWAIT_NICK;
     };
@@ -28,13 +29,13 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     table_[{ClientState::AWAIT_HELLO, MessageType::RECONNECT}] = [this](ClientHandler& client, const Message& message) {
         std::string token = std::get<ReconnectMessage>(message.data).token;
         
-        // Find the room by the token
+        // find the room by the token
         std::shared_ptr<Room> room = this->lobby_.FindRoomByToken(token);
         if (!room) {
             throw ProtocolError(ErrorCode::BAD_VALUE, "Invalid or expired reconnect token");
         }
 
-        // Handle the reconnect (pass shared_ptr of the client)
+        // handle the reconnect (pass shared_ptr of the client)
         room->HandleReconnect(client.shared_from_this(), token);
 
         // return to the playing state
@@ -42,46 +43,71 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     };
 
     table_[{ClientState::AWAIT_NICK, MessageType::NICK}] = [this](ClientHandler& client, const Message& message) {
-        // Set the nick
+        // set the nick
         std::string nick = std::get<NickMessage>(message.data).nick;
         client.SetNick(nick);
-        // Send the messages to the cilent and put him to the lobby
+        // send confirmation and room list to the client, move to lobby
         client.SendMessage(Protocol::Ok());
         client.SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
         return ClientState::LOBBY;
     };
 
     table_[{ClientState::LOBBY, MessageType::ROOMLIST}] = [this](ClientHandler& client, const Message& message) {
+        // send current rooms list
         std::vector<RoomInfo> rooms = this->lobby_.ListRooms();
         client.SendMessage(Protocol::Rooms(rooms));
         return ClientState::LOBBY;
     };
 
     table_[{ClientState::LOBBY, MessageType::CREATE}] = [this](ClientHandler& client, const Message& message) {
-        std::shared_ptr<ClientHandler> cli = std::make_shared<ClientHandler>(client);
-
-        this->lobby_.CreateRoom(cli);
+        // create a room with the client as owner
+        this->lobby_.CreateRoom(client.shared_from_this());
         
         client.SendMessage(Protocol::Ok());
         return ClientState::GAME_SETUP;
     };
 
     table_[{ClientState::LOBBY, MessageType::JOIN}] = [this](ClientHandler& client, const Message& message) {
-        std::shared_ptr<ClientHandler> cli = std::make_shared<ClientHandler>(client);
-
         int roomId = std::get<JoinMessage>(message.data).roomNumber;
 
-        this->lobby_.JoinRoom(roomId, cli);
+        // join the specified room
+        this->lobby_.JoinRoom(roomId, client.shared_from_this());
 
         client.SendMessage(Protocol::Ok());
 
-        // Send the information about the player to the player in lobby.
+        // notify opponent about the joined player
         std::shared_ptr<Room> room = client.GetRoom();
         std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
-
-        opponent->SendMessage(Protocol::OpponentJoined(client.GetNick()));
+        if (opponent) {
+            opponent->SendMessage(Protocol::OpponentJoined(client.GetNick()));
+        }
 
         return ClientState::WAITING_FOR_SETUP;
+    };
+
+    table_[{ClientState::WAITING_FOR_SETUP, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
+        client.SendMessage(Protocol::Ok());
+
+        std::shared_ptr<Room> room = client.GetRoom();
+        if (room) {
+            std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
+            if (opponent) {
+                // Notify the opponent that the other player left the room
+                opponent->SendMessage(Protocol::DisconnectLeft());
+                opponent->SetState(ClientState::LOBBY);
+                opponent->SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
+            }
+
+            // Destroy the room
+            int roomId = room->GetId();
+            this->lobby_.DestroyRoom(roomId);
+            
+            client.SetRoom(nullptr, -1);
+        }
+
+        // Send the updated room list to the leaving client and return to lobby
+        client.SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
+        return ClientState::LOBBY;
     };
 
     table_[{ClientState::GAME_SETUP, MessageType::GAMEMODE}] = [](ClientHandler& client, const Message& message) {
@@ -93,10 +119,37 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
 
         client.SendMessage(Protocol::Lobby(false));
-        opponent->SendMessage(Protocol::Lobby(false));
+        if (opponent) {
+            opponent->SendMessage(Protocol::Lobby(false));
+            opponent->SetState(ClientState::SHIP_PLACEMENT);
+        }
 
-        opponent->SetState(ClientState::SHIP_PLACEMENT);
         return ClientState::SHIP_PLACEMENT;
+    };
+
+    table_[{ClientState::GAME_SETUP, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
+        client.SendMessage(Protocol::Ok());
+
+        std::shared_ptr<Room> room = client.GetRoom();
+        if (room) {
+            std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
+            if (opponent) {
+                // Notify the opponent that the other player left the room
+                opponent->SendMessage(Protocol::DisconnectLeft());
+                opponent->SetState(ClientState::LOBBY);
+                opponent->SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
+            }
+
+            // Destroy the room
+            int roomId = room->GetId();
+            this->lobby_.DestroyRoom(roomId);
+            
+            client.SetRoom(nullptr, -1);
+        }
+
+        // Send the updated room list to the leaving client and return to lobby
+        client.SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
+        return ClientState::LOBBY;
     };
 
     table_[{ClientState::SHIP_PLACEMENT, MessageType::SHIPS}] = [](ClientHandler& client, const Message& message) {
@@ -107,17 +160,16 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
         if (room->AreAllShipsSet()) {
             std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
-            std::shared_ptr<ClientHandler> cli = std::make_shared<ClientHandler>(client);
 
-            // Checks if the starting player is the client sending the message
-            bool startingCli = room->GetStartingPlayer() == cli;
+            // check if the starting player is the client sending the message (safe pointer comparison)
+            bool startingCli = (room->GetStartingPlayer() == client.shared_from_this());
 
-            // Send the start messages to the players
+            // send the start messages to both players
             client.SendMessage(Protocol::Start(startingCli));
-            opponent->SendMessage(Protocol::Start(!startingCli));
-
-            // Set the opponents state
-            opponent->SetState(ClientState::PLAYING);
+            if (opponent) {
+                opponent->SendMessage(Protocol::Start(!startingCli));
+                opponent->SetState(ClientState::PLAYING);
+            }
             
             return ClientState::PLAYING;
         }
@@ -135,36 +187,38 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
         std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
 
-        // Execute the shot
+        // execute the shot
         ShotReport report = room->Shoot(client, shootMessage);
 
-        // Send the update messages (The shooting user will update the opponents board and the shot his own)
+        // send update messages to both players
         client.SendMessage(Protocol::Update(report, false));
         if (opponent) {
             opponent->SendMessage(Protocol::Update(report, true));
         }
 
-        // Send the cooldowns
+        // send current cooldowns
         client.SendMessage(Protocol::Cooldowns(room->GetGameContext()->GetCooldowns(client.GetPlayerIndex())));
 
-        // Check if the game has ended
+        // check if the game has ended
         if (room->IsGameOver()) {
+            // determine win/lose status for both players
             client.SendMessage(Protocol::Over(true));
             if (opponent) {
                 opponent->SendMessage(Protocol::Over(false));
-                opponent->SetState(ClientState::LOBBY);
             }
-            // Delete the room
-            int idRoom = room->GetId();
-            this->lobby_.DestroyRoom(idRoom);
 
-            // Send the new room list
-            client.SendMessage(Protocol::Rooms(lobby_.ListRooms()));
-            opponent->SendMessage(Protocol::Rooms(lobby_.ListRooms()));
-            return ClientState::LOBBY; 
+            // Reset the room for a rematch and transition both players back to game setup phase
+            room->ResetGame();
+            
+            client.SetState(ClientState::GAME_SETUP);
+            if (opponent) {
+                opponent->SetState(ClientState::GAME_SETUP);
+            }
+
+            return ClientState::GAME_SETUP; 
         }
 
-        // Send the info about the end of turn
+        // end turn and notify players about the next turn
         room->GetGameContext()->EndTurn();
 
         client.SendMessage(Protocol::Turn(false));
@@ -179,23 +233,38 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         client.SendMessage(Protocol::Ok());
 
         std::shared_ptr<Room> room = client.GetRoom();
-        std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
+        if (room) {
+            std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
 
-        opponent->SendMessage(Protocol::DisconnectLeft());
-        opponent->SendMessage(Protocol::Over(true));
-        opponent->SetState(ClientState::LOBBY);
+            if (opponent) {
+                opponent->SendMessage(Protocol::DisconnectLeft());
+                opponent->SendMessage(Protocol::Over(true));
+                opponent->SetState(ClientState::LOBBY);
+                opponent->SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
+            }
 
-        int roomId = room->GetId();
+            int roomId = room->GetId();
+            this->lobby_.DestroyRoom(roomId);
+        }
 
-        this->lobby_.DestroyRoom(roomId);
-
-        opponent->SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
         client.SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
-
         return ClientState::LOBBY;
     };
 
+    // Register ping and pong handlers
+
+    Handler PingHandler = [](ClientHandler& client, const Message& message) {
+        client.SendMessage(Protocol::Pong());
+
+        return client.GetState();
+    };
     
+    Handler PongHandler = [](ClientHandler& client, const Message& message) {
+        return client.GetState();
+    };
+
+    RegisterInAllStates(MessageType::PING, PingHandler);
+    RegisterInAllStates(MessageType::PONG, PongHandler);
 }
 
 void MessageProcessor::HandleMessage(ClientHandler& client, const Message& message) const {

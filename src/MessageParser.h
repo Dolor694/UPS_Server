@@ -27,6 +27,7 @@ enum class MessageType {
     SHIPS,
     SHOOT,
     PING,
+    PONG,
     QUIT
 };
 

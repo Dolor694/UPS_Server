@@ -17,6 +17,10 @@ std::string Protocol::Ok() {
     return "OK";
 }
 
+std::string Protocol::Ping() {
+    return "PING";
+}
+
 std::string Protocol::Pong() {
     return "PONG";
 }

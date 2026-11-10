@@ -34,6 +34,12 @@ std::string Welcome(const std::string& token);
 std::string Ok();
 
 /**
+ * @brief Creates the PING message.
+ * @return The PING message.
+ */
+std::string Ping();
+
+/**
  * @brief Creates the PONG message.
  * @return The PONG message.
  */

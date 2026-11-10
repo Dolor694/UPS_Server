@@ -190,17 +190,18 @@ Message ParseShoot(const std::optional<std::string>& payload) {
 
 // Map function pointers to the message type (avoiding if-else)
 const std::unordered_map<std::string, ParseFunction> parserMap = {
-    {"HELLO",     ParseNoArgs<MessageType::HELLO>},
-    {"PING",      ParseNoArgs<MessageType::PING>},
-    {"ROOMLIST",  ParseNoArgs<MessageType::ROOMLIST>},
-    {"CREATE",    ParseNoArgs<MessageType::CREATE>},
-    {"QUIT",      ParseNoArgs<MessageType::QUIT>},
-    {"NICK",      ParseNick},
-    {"RECONNECT", ParseReconnect},
-    {"JOIN",      ParseJoin},
-    {"GAMEMODE",  ParseGamemode},
-    {"SHIPS",     ParseShips},
-    {"SHOOT",     ParseShoot},
+    { "HELLO", ParseNoArgs<MessageType::HELLO> },
+    { "PING", ParseNoArgs<MessageType::PING> },
+    { "PONG", ParseNoArgs<MessageType::PONG> },
+    { "ROOMLIST", ParseNoArgs<MessageType::ROOMLIST> },
+    { "CREATE", ParseNoArgs<MessageType::CREATE> },
+    { "QUIT", ParseNoArgs<MessageType::QUIT> },
+    { "NICK", ParseNick },
+    { "RECONNECT", ParseReconnect },
+    { "JOIN", ParseJoin },
+    { "GAMEMODE", ParseGamemode },
+    { "SHIPS", ParseShips },
+    { "SHOOT", ParseShoot }
 };
 
 

@@ -112,8 +112,8 @@ bool Room::RemovePlayer(const std::shared_ptr<ClientHandler>& player) {
 }
 
 void Room::SetGamemode(ClientHandler& from, const GamemodeMessage& message) {
-    if (&from != players_[0].lock().get()) {
-        throw ProtocolError(ErrorCode::WRONG_STATE, "Only the owner can set the game");
+    if (from.GetPlayerIndex() != ownerIndex_) {
+        throw ProtocolError(ErrorCode::WRONG_STATE, "Only the room owner can set the game");
     }
 
     if (phase_ != RoomState::WAITING_FOR_PLAYER && phase_ != RoomState::SETUP) {
@@ -199,6 +199,8 @@ void Room::CheckDisconnectTimeout() {
 
         phase_ = RoomState::FINISHED;
         isWaitingForReconnect_ = false;
+
+        ResetGame();
     }
 }
 
@@ -265,6 +267,18 @@ void Room::HandleReconnect(std::shared_ptr<ClientHandler> player, const std::str
     if (opponent) {
         opponent->SendMessage(Protocol::OpponentOnline()); 
     }
+}
+
+void Room::ResetGame() {
+    phase_ = RoomState::SETUP;
+    game_.reset();
+    
+    // Reset ship placement flags
+    shipsPlaced_[0] = false;
+    shipsPlaced_[1] = false;
+
+    // Rotate the room owner (toggle between 0 and 1)
+    ownerIndex_ ^= 1;
 }
 
 // PRIVATE FUNCTIONS
