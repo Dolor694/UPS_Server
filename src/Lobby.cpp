@@ -1,7 +1,9 @@
 #include "Lobby.h"
 
+/* Constructs the lobby class. */
 Lobby::Lobby(size_t maxRooms) : maxRooms_(maxRooms) {}
 
+/* Lists all rooms in the lobby. */
 std::vector<RoomInfo> Lobby::ListRooms() const {
     std::vector<RoomInfo> roomsInformation;
 
@@ -13,6 +15,7 @@ std::vector<RoomInfo> Lobby::ListRooms() const {
     return roomsInformation;
 }
 
+/* Gets all rooms. */
 std::vector<std::shared_ptr<Room>> Lobby::GetRooms() const {
     std::vector<std::shared_ptr<Room>> allRooms;
     allRooms.reserve(rooms_.size());
@@ -24,6 +27,7 @@ std::vector<std::shared_ptr<Room>> Lobby::GetRooms() const {
     return allRooms;
 }
 
+/* Finds a room in the lobby by a token. */
 std::shared_ptr<Room> Lobby::FindRoomByToken(const std::string& token) {
     for (const auto& [id, room] : rooms_) {
         // Check if the token matches any players token
@@ -35,6 +39,7 @@ std::shared_ptr<Room> Lobby::FindRoomByToken(const std::string& token) {
     return nullptr;
 }
 
+/* Creates a new room. */
 std::shared_ptr<Room> Lobby::CreateRoom(const std::shared_ptr<ClientHandler>& client) {
     if (rooms_.size() >= maxRooms_) {
         throw ProtocolError(ErrorCode::BAD_VALUE, "Maximum number of rooms reached");
@@ -52,6 +57,7 @@ std::shared_ptr<Room> Lobby::CreateRoom(const std::shared_ptr<ClientHandler>& cl
     return room;
 }
 
+/* Joins client to the room. */
 void Lobby::JoinRoom(int roomId, const std::shared_ptr<ClientHandler>& client) {
     auto room = rooms_.find(roomId);
 
@@ -73,6 +79,7 @@ void Lobby::JoinRoom(int roomId, const std::shared_ptr<ClientHandler>& client) {
     client->SetRoom(targetRoom, index);
 }
 
+/* Destroy a room with a certain id. */
 void Lobby::DestroyRoom(int roomId) {
     rooms_.erase(roomId);
 }

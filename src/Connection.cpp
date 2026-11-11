@@ -1,5 +1,6 @@
 #include "Connection.h"
 
+/* Constructs the Connection class. */
 Connection::Connection(int socket) : socket_(socket), closed_(false), closeAfterSend_(false), lastRead_(std::chrono::steady_clock::now()) {
     // Get the file status flags (socket like a file descriptor)
     int flags = fcntl(socket_, F_GETFL, 0);
@@ -9,19 +10,22 @@ Connection::Connection(int socket) : socket_(socket), closed_(false), closeAfter
     }
 }
 
+/* Closes the connection. */
 Connection::~Connection() {
-    // close the socket
     Close();
 }
 
+/* Gets the socket. */
 int Connection::GetSocket() const {
     return socket_;
 }
 
+/* Checks if the connection is closed. */
 bool Connection::IsClosed() const {
     return closed_;
 }
 
+/* Closes the socket. */
 void Connection::Close() {
     if (closed_) {
         return;
@@ -33,6 +37,7 @@ void Connection::Close() {
     socket_ = -1;
 }
 
+/* Reads everything from the socket stream. */
 void Connection::ReadAvailable() {
     if (closed_) {
         return;
@@ -61,7 +66,7 @@ void Connection::ReadAvailable() {
     }
 }
 
-
+/* Gets one line from the input buffer. (without "\n") */
 std::optional<std::string> Connection::NextLine() {
     size_t pos = inBuffer_.find('\n');
 
@@ -88,6 +93,7 @@ std::optional<std::string> Connection::NextLine() {
     return line;
 }
 
+/* Adds a line to the output buffer. */
 void Connection::AddToOutput(const std::string& line) {
     if (closed_) {
         return;
@@ -102,6 +108,7 @@ void Connection::AddToOutput(const std::string& line) {
     }
 }
 
+/* Sends the output buffer. */
 void Connection::Send() {
     // keep sending from the output buffer until it is empty
     while (!closed_ && !outBuffer_.empty()) {
@@ -132,15 +139,18 @@ void Connection::Send() {
     }
 }
 
+/* Checks if a message is waiting to be sent. */
 bool Connection::WantsToWrite() const {
     return !outBuffer_.empty();
 }
 
+/* Checks for how long the connection did not receive any data. */
 std::chrono::milliseconds Connection::IdleFor() const {
     std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     return std::chrono::duration_cast<std::chrono::milliseconds>(now - lastRead_);
 }
 
+/* Closes the socket after sending one last message. */
 void Connection::CloseAfterSend() {
     closeAfterSend_ = true;
     Send();

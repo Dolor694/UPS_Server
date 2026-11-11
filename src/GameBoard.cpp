@@ -2,17 +2,21 @@
 
 #include <stdexcept>
 
+/* Constructs the GameBoard. */
 GameBoard::GameBoard(size_t rows, size_t cols, size_t shipCount) :
         shipsAfloat_(shipCount), shipCount_(shipCount), grid_(Matrix<Tile>(rows, cols)) {}
 
+/* Gets the set of sunk ships. */
 const std::unordered_set<std::shared_ptr<Ship>>& GameBoard::GetSunkShips() const {
     return sunkShips_;
 }
 
+/* Gets the game field. */
 const Matrix<Tile>& GameBoard::GetGrid() const {
     return grid_;
 }
 
+/* Places the fleet on the board. */
 ShipPlacementOutcome GameBoard::PlaceFleet(const std::vector<std::shared_ptr<Ship>>& ships, const Coord2D& mine, const std::map<size_t, size_t>& countOfSizes) {
     ShipPlacementOutcome outcome = SimulateFleetPlacement(ships, mine, countOfSizes);
 
@@ -29,6 +33,7 @@ ShipPlacementOutcome GameBoard::PlaceFleet(const std::vector<std::shared_ptr<Shi
     return ShipPlacementOutcome::SUCCESS;
 }
 
+/* Executes a shot or a special shot on a selected position. */
 ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
     ShotReport report;
 
@@ -79,8 +84,14 @@ ShotReport GameBoard::Shoot(const Coord2D& shot, const ShotType& type) {
     return report;
 }
 
+/* Checks if all ships were sunk. */
+bool GameBoard::AreAllShipsSunk() const {
+    return shipsAfloat_ <= 0;
+}
 
 // PRIVATE FUNCTIONS
+
+/* Simulates a placement of the whole fleet. */
 ShipPlacementOutcome GameBoard::SimulateFleetPlacement(const std::vector<std::shared_ptr<Ship>>& shipsToPlace, const Coord2D& minePlacement,
                                                        const std::map<size_t, size_t>& countOfSizes) const {
     // Make an empty matrix for the simulation
@@ -117,7 +128,7 @@ ShipPlacementOutcome GameBoard::SimulateFleetPlacement(const std::vector<std::sh
     return ShipPlacementOutcome::SUCCESS;
 }
 
-
+/* Simulates a placement of one ship. */
 ShipPlacementOutcome GameBoard::SimulateShipPlacement(Matrix<char>& simulatedBoard, const std::shared_ptr<Ship> shipToPlace) const {
     std::vector<Coord2D> shipCoords = shipToPlace->GetCoords();
 
@@ -138,10 +149,7 @@ ShipPlacementOutcome GameBoard::SimulateShipPlacement(Matrix<char>& simulatedBoa
     return ShipPlacementOutcome::SUCCESS;
 }
 
-bool GameBoard::AreAllShipsSunk() const {
-    return shipsAfloat_ <= 0;
-}
-
+/* Checks if given coordinates are in bounds. */
 bool GameBoard::ValidateCoordinates(const Coord2D& coords) const {
     if (coords.mRow >= grid_.GetRows()) {
         return false;
@@ -154,7 +162,7 @@ bool GameBoard::ValidateCoordinates(const Coord2D& coords) const {
     return true;
 }
 
-
+/* Places a ship on the board. */
 void GameBoard::PlaceShip(const std::shared_ptr<Ship> ship) {
     for (auto& coord : ship->GetCoords()) {
         grid_(coord.mRow, coord.mCol).ship = ship;
@@ -162,6 +170,7 @@ void GameBoard::PlaceShip(const std::shared_ptr<Ship> ship) {
     }
 }
 
+/* Checks if the ship amounts based on their sizes are correct. */
 bool GameBoard::CheckShipSizeCounts(const std::vector<std::shared_ptr<Ship>>& ships, std::map<size_t, size_t> countOfSizes) const {
     for (auto& ship : ships) {
         size_t shipSize = ship->GetSize(); 
@@ -185,7 +194,7 @@ bool GameBoard::CheckShipSizeCounts(const std::vector<std::shared_ptr<Ship>>& sh
     return true;
 }
 
-
+/* Calculates all coordinates, which will be affected by the shot. */
 std::vector<Coord2D> GameBoard::CalculateShotFootprint(const Coord2D& shot, const ShotType& type) const {
     std::vector<Coord2D> footprint;
 
@@ -227,7 +236,7 @@ std::vector<Coord2D> GameBoard::CalculateShotFootprint(const Coord2D& shot, cons
     return footprint;
 }
 
-
+/* Simulates a shot or a barrage. */
 ShotOutcome GameBoard::ValidateShot(std::vector<Coord2D>& shots) {
     for (size_t i = 0; i < shots.size(); ++i) {
         Coord2D& coord = shots[i];
@@ -245,7 +254,7 @@ ShotOutcome GameBoard::ValidateShot(std::vector<Coord2D>& shots) {
     return ShotOutcome::WHOLE_FOOTPRINT_SHOT;
 }
 
-
+/* Gets the result of the that was shot at. */
 std::pair<Coord2D, PossibleShotResult> GameBoard::GetShotTileResult(const Coord2D& coord) const {
     const Tile& tile = grid_(coord.mRow, coord.mCol);
 
@@ -261,6 +270,7 @@ std::pair<Coord2D, PossibleShotResult> GameBoard::GetShotTileResult(const Coord2
     return std::pair(coord, PossibleShotResult::MISS);
 }
 
+/* Gets the result of the that was scanned. */
 std::pair<Coord2D, PossibleShotResult> GameBoard::GetScanTileResult(const Coord2D& coord) const {
     const Tile& tile = grid_(coord.mRow, coord.mCol);
 
@@ -276,7 +286,7 @@ std::pair<Coord2D, PossibleShotResult> GameBoard::GetScanTileResult(const Coord2
     return std::pair(coord, PossibleShotResult::REVEALED_EMPTY);
 }
 
-
+/* Hits the ship on a tile. */
 std::shared_ptr<Ship> GameBoard::HitShipOnTile(const Tile& tile) {
     tile.ship->Hit(1);
 

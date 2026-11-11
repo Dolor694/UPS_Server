@@ -23,6 +23,10 @@ public:
      */
     explicit Cooldown(const int maxCooldown);
 
+    /**
+     * @brief Gets the cooldown map.
+     * @return The cooldown map.
+     */
     const std::map<ShotType, int>& GetCooldownMap() const noexcept;
 
     /**

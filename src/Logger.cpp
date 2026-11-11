@@ -1,10 +1,12 @@
 #include "Logger.h"
 
+/* Creates an instance of a logger. */
 Logger& Logger::Instance() {
     static Logger instance;
     return instance;
 }
 
+/* Initializes the logger with minimum logging level an a file. */
 void Logger::Init(const std::string& filepath, LogLevel minLevel) {
     // lock the logger, is used by more threads
     std::lock_guard<std::mutex> lock(mutex_);
@@ -17,6 +19,7 @@ void Logger::Init(const std::string& filepath, LogLevel minLevel) {
     }
 }
 
+/* Logs a message with a certain level. */
 void Logger::Log(LogLevel level, const std::string& message) {
     if (level < minLevel_) {
         return;
@@ -39,6 +42,7 @@ void Logger::Log(LogLevel level, const std::string& message) {
 
 // PRiVATE FUNCTIONS
 
+/* Gets a string representation of a log level. */
 std::string Logger::LevelName(LogLevel level) {
     switch (level) {
         case (LogLevel::ERROR):
@@ -54,6 +58,7 @@ std::string Logger::LevelName(LogLevel level) {
     return "UNKNOWN";
 }
 
+/* Gets the current timestamp for the log. */
 std::string Logger::Timestamp() {
     auto now = std::chrono::system_clock::now();
     

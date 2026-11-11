@@ -5,6 +5,7 @@
 #include <variant>
 #include <stdexcept>
 
+/* Constructs the message processor. */
 MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     // Fill the states
     allStates_ = {
@@ -20,12 +21,14 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
     // Register the handlers for incoming messages
 
+    /* Processes the hello message */
     table_[{ClientState::AWAIT_HELLO, MessageType::HELLO}] = [](ClientHandler& client, const Message& message) {
         // send welcome message with token
         client.SendMessage(Protocol::Welcome(client.GetToken()));
         return ClientState::AWAIT_NICK;
     };
 
+    /* Processes the reconnect message */
     table_[{ClientState::AWAIT_HELLO, MessageType::RECONNECT}] = [this](ClientHandler& client, const Message& message) {
         std::string token = std::get<ReconnectMessage>(message.data).token;
         
@@ -42,6 +45,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::PLAYING;
     };
 
+    /* Processes the nick message */
     table_[{ClientState::AWAIT_NICK, MessageType::NICK}] = [this](ClientHandler& client, const Message& message) {
         // set the nick
         std::string nick = std::get<NickMessage>(message.data).nick;
@@ -52,6 +56,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::LOBBY;
     };
 
+    /* Processes the roomlist message */
     table_[{ClientState::LOBBY, MessageType::ROOMLIST}] = [this](ClientHandler& client, const Message& message) {
         // send current rooms list
         std::vector<RoomInfo> rooms = this->lobby_.ListRooms();
@@ -59,6 +64,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::LOBBY;
     };
 
+    /* Processes the create room message */
     table_[{ClientState::LOBBY, MessageType::CREATE}] = [this](ClientHandler& client, const Message& message) {
         // create a room with the client as owner
         this->lobby_.CreateRoom(client.shared_from_this());
@@ -67,6 +73,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::GAME_SETUP;
     };
 
+    /* Processes the join request */
     table_[{ClientState::LOBBY, MessageType::JOIN}] = [this](ClientHandler& client, const Message& message) {
         int roomId = std::get<JoinMessage>(message.data).roomNumber;
 
@@ -85,6 +92,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::WAITING_FOR_SETUP;
     };
 
+    /* Processes the quit message */
     table_[{ClientState::WAITING_FOR_SETUP, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
         client.SendMessage(Protocol::Ok());
 
@@ -110,6 +118,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::LOBBY;
     };
 
+    /* Processes the game setup message */
     table_[{ClientState::GAME_SETUP, MessageType::GAMEMODE}] = [](ClientHandler& client, const Message& message) {
         GamemodeMessage gamemode = std::get<GamemodeMessage>(message.data);
 
@@ -127,6 +136,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::SHIP_PLACEMENT;
     };
 
+    /* Processes the quit message during the setup */
     table_[{ClientState::GAME_SETUP, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
         client.SendMessage(Protocol::Ok());
 
@@ -152,6 +162,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::LOBBY;
     };
 
+    /* Processes the ship placement message */
     table_[{ClientState::SHIP_PLACEMENT, MessageType::SHIPS}] = [](ClientHandler& client, const Message& message) {
         ShipsMessage ships = std::get<ShipsMessage>(message.data);
 
@@ -161,7 +172,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         if (room->AreAllShipsSet()) {
             std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
 
-            // check if the starting player is the client sending the message (safe pointer comparison)
+            // check if the starting player is the client sending the message
             bool startingCli = (room->GetStartingPlayer() == client.shared_from_this());
 
             // send the start messages to both players
@@ -178,6 +189,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::SHIP_PLACEMENT;
     };
 
+    /* Processes the shot message */
     table_[{ClientState::PLAYING, MessageType::SHOOT}] = [this](ClientHandler& client, const Message& message) {
         ShootMessage shootMessage = std::get<ShootMessage>(message.data);
         std::shared_ptr<Room> room = client.GetRoom();
@@ -229,6 +241,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         return ClientState::PLAYING;
     };
 
+    /* Processes the quit message during the game */
     table_[{ClientState::PLAYING, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
         client.SendMessage(Protocol::Ok());
 
@@ -267,6 +280,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     RegisterInAllStates(MessageType::PONG, PongHandler);
 }
 
+/* Handles the message based on the client state. */
 void MessageProcessor::HandleMessage(ClientHandler& client, const Message& message) const {
     auto foundHandler = table_.find({client.GetState(), message.type});
 
@@ -278,6 +292,7 @@ void MessageProcessor::HandleMessage(ClientHandler& client, const Message& messa
     client.SetState(newState);
 }
 
+/* Adds a handler to the table for all states. */
 void MessageProcessor::RegisterInAllStates(MessageType type, Handler handler) {
     for (ClientState state : allStates_) {
         table_[{state, type}] = handler;

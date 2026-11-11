@@ -1,10 +1,11 @@
 #include "Server.h"
 
-
+/* Constructs the server. */
 Server::Server(const Config& config) : config_(config), lobby_(config.maxRooms), processor_(lobby_) {
     clients_.reserve((config_.maxRooms) * 2);
 }
 
+/* Runs the server. */
 void Server::Run() {
     // create the listen socket
     listenSocket_ = CreateListenSocket();
@@ -24,33 +25,35 @@ void Server::Run() {
             fileDescriptors.push_back({client->GetConnection().GetSocket(), events, 0});
         }
 
-        // poll for events with 1 second timeout
+        // poll with 1 second timeout
         int ready = poll(fileDescriptors.data(), fileDescriptors.size(), 1000);
         if (ready < 0) {
-            // in case of interrupt keep running
+            // do not react to interupt
             if (errno == EINTR) {
                 continue;
             }
-            // poll failed, break the loop
+
+            // poll failed
             break;
         }
 
-        // process client sockets (start from index 1)
+        // process client sockets
         for (size_t i = 1; i < fileDescriptors.size(); ++i) {
             auto& client = clients_[i - 1];
 
             // read available data
             if (fileDescriptors[i].revents & (POLLIN | POLLHUP | POLLERR)) {
                 client->GetConnection().ReadAvailable();
+                // Read all lines
                 while (auto line = client->GetConnection().NextLine()) {
                     client->ProcessMessage(*line);
                 }
             }
-            // send pending data
+            // send the buffer data
             client->GetConnection().Send();
         }
 
-        // check for client idle time (timeout and ping)
+        // check for client idle time
         auto now = std::chrono::steady_clock::now();
         for (auto cli = clients_.begin(); cli != clients_.end(); ++cli) {
             std::unique_ptr<ClientHandler>& client = *cli;
@@ -88,6 +91,7 @@ void Server::Run() {
 
 // PRIVATE FUNCTIONS
 
+/* Creates a socket to listen on ip and port. */
 int Server::CreateListenSocket() {
     // create the socket IPv4, TCP
     int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
@@ -106,6 +110,7 @@ int Server::CreateListenSocket() {
     return serverSocket;
 }
 
+/* Accepts a new client uppon connection. */
 void Server::AcceptClient() {
     int clientSocket = accept(listenSocket_, nullptr, nullptr);
 
@@ -127,6 +132,7 @@ void Server::AcceptClient() {
     clients_.emplace_back(std::make_unique<ClientHandler>(std::move(clientConnection), parser_, processor_));
 }
 
+/* Removes a client, whose connection has been closed. */
 void Server::RemoveClosed() {
     // Remove the closed clients
     for (auto cli = clients_.begin(); cli != clients_.end(); ) {

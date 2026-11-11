@@ -2,6 +2,7 @@
 
 //*** The Cooldown class ***//
 
+/* Constructs the cooldown class; */
 Cooldown::Cooldown(const int maxCooldown) : maxCooldown_(maxCooldown), cooldownMap_() {
     cooldownMap_[ShotType::AREA_3X3] = 0;
     cooldownMap_[ShotType::RADAR_3X3] = 0;
@@ -9,10 +10,12 @@ Cooldown::Cooldown(const int maxCooldown) : maxCooldown_(maxCooldown), cooldownM
     cooldownMap_[ShotType::LINE_VERT] = 0;
 }
 
+/* Gets the cooldown map. */
 const std::map<ShotType, int>& Cooldown::GetCooldownMap() const noexcept {
     return cooldownMap_;
 }
 
+/* Checks if a shot is available to be used. */
 bool Cooldown::IsShotAvailable(const ShotType& type) const {
     // single shot is always availible
     if (type == ShotType::SINGLE) {
@@ -22,18 +25,21 @@ bool Cooldown::IsShotAvailable(const ShotType& type) const {
     return (cooldownMap_.at(type) <= 0);
 }
 
+/* Sets all the cooldowns to its maximum. */
 void Cooldown::SetToMaxCooldown() {
     for (auto& cooldown : cooldownMap_) {
         cooldown.second = maxCooldown_;
     }
 }
 
+/* Decreases all cooldowns by one. */
 void Cooldown::DecreaseCooldowns() {
     for (auto& cooldown : cooldownMap_) {
         cooldown.second = std::max(cooldown.second - 1, 0);
     }
 }
 
+/* Sets a special type of shot to max. */
 void Cooldown::UseShot(const ShotType& shotType) {
     cooldownMap_[shotType] = maxCooldown_;
 }
@@ -42,6 +48,7 @@ void Cooldown::UseShot(const ShotType& shotType) {
 
 //*** The GameContext class ***//
 
+/* Constructs the GameContext with custom settings. */
 GameContext::GameContext(const GameSettings& settings, const std::string& player1Name, const std::string& player2Name) :
 settings_(settings), playerContexts_(), turn_(0) {
     playerContexts_[0].playerName = player1Name;
@@ -53,6 +60,7 @@ settings_(settings), playerContexts_(), turn_(0) {
     }
 }
 
+/* Constructs the GameContext with default settings. */
 GameContext::GameContext(const std::string& player1Name, const std::string& player2Name) :
 settings_(), playerContexts_(), turn_(0) {
     playerContexts_[0].playerName = player1Name;
@@ -64,35 +72,43 @@ settings_(), playerContexts_(), turn_(0) {
     }
 }
 
+/* Gets the player contexts. */
 const std::array<SingleGameContext, 2>& GameContext::GetPlayerContexts() const {
     return playerContexts_;
 }
 
+/* Gets the players cooldowns. */
 const Cooldown& GameContext::GetCooldowns(int player) const {
     return *(playerContexts_[player].cooldowns);
 }
 
+/* Gets the demo value. */
 bool GameContext::GetDemo() const {
     return settings_.demo;
 }
 
+/* Gets the players turn. */
 int GameContext::GetTurn() const {
     return turn_;
 }
 
+/* Gets the settings of the game. */
 const GameSettings& GameContext::GetSettings() const {
     return settings_;
 }
 
+/* Sets the demo setting. */
 void GameContext::SetDemo(const bool demo) {
     settings_.demo = demo;
 }
 
+/* Places a fleet of a player. */
 ShipPlacementOutcome GameContext::PlaceFleet(const int playerNum, const std::vector<std::shared_ptr<Ship>>& ships,
                                              const Coord2D& mine) {
     return playerContexts_[playerNum].board->PlaceFleet(ships, mine, settings_.countsOfSizes);
 }
 
+/* Shoots on a board of the waiting player */
 ShotReport GameContext::Shoot(const Coord2D& shot, const ShotType& type) {
     int shootingPlayer = turn_;
     int shotPlayer = turn_ ^ 1;
@@ -122,10 +138,12 @@ ShotReport GameContext::Shoot(const Coord2D& shot, const ShotType& type) {
     return report;
 }
 
+/* Gets the name of the player whose turn it is. */
 std::string GameContext::GetPlayerOnTurnName() const {
     return playerContexts_[turn_].playerName;
 }
 
+/* Check if the game is over. */
 bool GameContext::IsOver() const {
     for (auto& context : playerContexts_) {
         if (context.board->AreAllShipsSunk()) {
@@ -136,6 +154,7 @@ bool GameContext::IsOver() const {
     return false;
 }
 
+/* Swaps turn and decreases players cooldowns. */
 void GameContext::EndTurn() {
     SwapTurn();
     playerContexts_[turn_].cooldowns->DecreaseCooldowns();
@@ -143,10 +162,12 @@ void GameContext::EndTurn() {
 
 // PRIVATE FUNCTIONS
 
+/* Sets cooldowns of a player to maximum. */
 void GameContext::SetPlayersCooldownsToMax(const int playerNum) {
     playerContexts_[playerNum].cooldowns->SetToMaxCooldown();
 }
 
+/* Swaps the turn of the players. */
 void GameContext::SwapTurn() {
     turn_ ^= 1;
 }

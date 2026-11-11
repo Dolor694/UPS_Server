@@ -26,7 +26,7 @@ public:
     explicit Lobby(size_t maxRooms);
 
     /**
-     * @brief Gets all rooms in the lobby.
+     * @brief Lists all rooms in the lobby.
      * @return The list of the rooms.
      */
     std::vector<RoomInfo> ListRooms() const;

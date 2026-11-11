@@ -209,6 +209,7 @@ const std::unordered_map<std::string, ParseFunction> parserMap = {
 
 /*** THE MESSAGE PARSER CLASS ***/
 
+/* Parses the message based on the message type. */
 Message MessageParser::ParseMessage(const std::string& message) const {
     auto [messageType, payload] = SplitMessage(message);
 
@@ -222,6 +223,7 @@ Message MessageParser::ParseMessage(const std::string& message) const {
     return parseFunction->second(payload);
 }
 
+/* Splits a string by a delimiter and returns a vector of substrings. */
 std::vector<std::string> MessageParser::SplitString(const std::string& string, const char delimiter) {
     std::vector<std::string> result;
     size_t start = 0;
@@ -238,14 +240,17 @@ std::vector<std::string> MessageParser::SplitString(const std::string& string, c
     return result;
 }
 
+/* Checks if a character is alphabetical. */
 bool MessageParser::IsAlphabetical(char c) {
     return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z');
 }
 
+/* Checks if a character has numeric value. */
 bool MessageParser::IsNumeric(char c) {
     return (c >= '0' && c <= '9');
 }
 
+/* Parses string representation of coordinate. (eg. A2 -> 01) */
 Coord2D MessageParser::ParseCoord(std::string& coord) {
     if (coord.empty()) {
         throw ProtocolError(ErrorCode::BAD_VALUE, "Empty coordinate value");
@@ -284,6 +289,7 @@ Coord2D MessageParser::ParseCoord(std::string& coord) {
     return Coord2D(static_cast<size_t>(row), static_cast<size_t>(col));
 }
 
+/* Sanitizes the message. */
 std::string MessageParser::SanitizeMessage(const std::string& message, size_t maxLength) {
     std::string out;
     for (char c : message.substr(0, maxLength)) {
@@ -295,6 +301,7 @@ std::string MessageParser::SanitizeMessage(const std::string& message, size_t ma
 
 // PRIVATE FUNCTIONS //
 
+/* Splits the message to type and the rest of the message. */
 std::pair<std::string, std::optional<std::string>> MessageParser::SplitMessage(const std::string& message) const {
     if (message.empty()) {
         throw ProtocolError(ErrorCode::BAD_FORMAT, "Empty message");

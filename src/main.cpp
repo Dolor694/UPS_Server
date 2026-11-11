@@ -1,3 +1,10 @@
+/**
+ * A game server for the game of tactical battleships.
+ * 
+ * @author Lukáš Proisl
+ * @date 11. 11. 2026
+ * @since 1.0
+ */
 #include <iostream>
 #include <string>
 #include <unistd.h>
@@ -20,6 +27,7 @@
 Config LoadConfig(const std::string& filepath) {
     std::ifstream config(filepath);
 
+    // Sanity check
     if (!config.is_open()) {
         throw std::invalid_argument("Failed to open server configuration!");
     }
@@ -27,6 +35,7 @@ Config LoadConfig(const std::string& filepath) {
     Config configuration;
     std::string line;
 
+    // Load the configuration data
     while (getline(config, line)) {
         std::vector splitLine = MessageParser::SplitString(line, '=');
 
@@ -46,7 +55,6 @@ Config LoadConfig(const std::string& filepath) {
         else {
             throw std::invalid_argument("Unknown configuration value!");
         }
-
     }
     
     return configuration;
@@ -61,14 +69,14 @@ void OnSignal(int) {
 }
 
 int main(int argc, char** argv) {
-    // sanity check
+    // Sanity check
     if (argc != 2) {
         std::cerr << "Usage: " << argv[0] << "<config filepath>" << std::endl;
         return EXIT_FAILURE;
     }
     Config serverConfiguration;
 
-    // load the server configuration
+    // Load the server configuration
     try {
         serverConfiguration = LoadConfig(argv[1]);
     }
@@ -77,16 +85,15 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    // set the signal of broke pipe to ignore (prevents crashing if write to a
-    // closed socked occurs)
+    // Set the signal of broke pipe to ignore (prevents crashing if the server writes to closed socked)
     signal(SIGPIPE, SIG_IGN); 
-    // sets the interupt function to switch the serverStop flag (ctrl+C will stop the server)
+    // Sets the interupt function to switch the serverStop flag (ctrl+C will stop the server)
     signal(SIGINT, OnSignal);
 
-    // create the instance of the logger
+    // Create the instance of the logger
     Logger::Instance().Init("server.log");
 
-    // create and run the server
+    // Run the server
     std::cout << std::format("Server is listenning on {}:{}", serverConfiguration.ip, serverConfiguration.port) << std::endl;
     std::unique_ptr<Server> server = std::make_unique<Server>(serverConfiguration);
     server->Run();

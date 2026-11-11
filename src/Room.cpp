@@ -3,12 +3,15 @@
 #include "ClientHandler.h"
 #include "Protocol.h"
 
+/* Constructs the game room. */
 Room::Room(int id) : id_(id) {}
 
+/* Gets the room id. */
 int Room::GetId() const {
     return id_;
 }
 
+/* Gets the player count. */
 int Room::GetPlayerCount() const {
     int count = 0;
 
@@ -22,10 +25,12 @@ int Room::GetPlayerCount() const {
     return count;
 }
 
+/* Gets the phase of the room. */
 RoomState Room::GetPhase() const {
     return phase_;
 }
 
+/* Gets the nick of the owner. */
 std::string Room::GetOwnerNick() const {
     for (auto player : players_) {
         if (!player.expired()) {
@@ -36,10 +41,12 @@ std::string Room::GetOwnerNick() const {
     return "";
 }
 
+/* Gets the game context of the room. */
 const std::unique_ptr<GameContext>& Room::GetGameContext() const {
     return game_;
 }
 
+/* Gets the opponent. */
 std::shared_ptr<ClientHandler> Room::GetOpponent(const ClientHandler& player) const {
     if (!IsFull()) {
         return nullptr;
@@ -54,22 +61,27 @@ std::shared_ptr<ClientHandler> Room::GetOpponent(const ClientHandler& player) co
     return players_[index ^ 1].lock();
 }
 
+/* Gets the starting player. */
 std::shared_ptr<ClientHandler> Room::GetStartingPlayer() const {
     return players_[0].lock();
 }
 
+/* Checks if the room has a certain token. */
 bool Room::HasToken(const std::string& token) const {
     return tokens_[0] == token || tokens_[1] == token;
 }
 
+/* Checks if the room if full. */
 bool Room::IsFull() const {
     return (GetPlayerCount() >= 2);
 }
 
+/* Checks if both players has set their ships. */
 bool Room::AreAllShipsSet() const {
     return (shipsPlaced_[0] && shipsPlaced_[1]);
 }
 
+/* Adds a player to the room. */
 int Room::AddPlayer(const std::shared_ptr<ClientHandler>& player) {
     // Can't add to a full room
     if (IsFull()) {
@@ -87,6 +99,7 @@ int Room::AddPlayer(const std::shared_ptr<ClientHandler>& player) {
     return -1;
 }
 
+/* Removes a player from the room. */
 bool Room::RemovePlayer(const std::shared_ptr<ClientHandler>& player) {
     if (!player || GetPlayerCount() <= 0) {
         return false;
@@ -112,6 +125,7 @@ bool Room::RemovePlayer(const std::shared_ptr<ClientHandler>& player) {
     return false;
 }
 
+/* Sets the gamemode of the game. (demo/standard) */
 void Room::SetGamemode(ClientHandler& from, const GamemodeMessage& message) {
     if (from.GetPlayerIndex() != ownerIndex_) {
         throw ProtocolError(ErrorCode::WRONG_STATE, "Only the room owner can set the game");
@@ -130,6 +144,7 @@ void Room::SetGamemode(ClientHandler& from, const GamemodeMessage& message) {
     game_->SetDemo(message.demo);
 }
 
+/* Sets the ships of a player. */
 void Room::SetShips(ClientHandler& from, const ShipsMessage& message) {
     if (phase_ != RoomState::PLACEMENT || !game_) {
         throw ProtocolError(ErrorCode::WRONG_STATE, "Not in ship placement");
@@ -161,6 +176,7 @@ void Room::SetShips(ClientHandler& from, const ShipsMessage& message) {
     }
 }
 
+/* Shoots to the board of the other player. */
 ShotReport Room::Shoot(ClientHandler& from, const ShootMessage& message) {
     if (phase_ != RoomState::PLAYING || !game_) {
         throw ProtocolError(ErrorCode::WRONG_STATE, "The game is not running");
@@ -176,10 +192,12 @@ ShotReport Room::Shoot(ClientHandler& from, const ShootMessage& message) {
     return report;
 }
 
+/* Checks if the game is over. */
 bool Room::IsGameOver() const {
     return game_->IsOver();
 }
 
+/* Checks if the timeout for the disconnection has ran out. */
 void Room::CheckDisconnectTimeout() {
     if (!isWaitingForReconnect_ || phase_ != RoomState::WAITING_FOR_DISCONNECTED) {
         return;
@@ -205,6 +223,7 @@ void Room::CheckDisconnectTimeout() {
     }
 }
 
+/* Handles the disconnect of the player. */
 void Room::HandleDisconnect(const ClientHandler& player) {
     if (phase_ != RoomState::PLAYING) {
         return;
@@ -228,6 +247,7 @@ void Room::HandleDisconnect(const ClientHandler& player) {
     }
 }
 
+/* Handles the reconnection of the player. */
 void Room::HandleReconnect(std::shared_ptr<ClientHandler> player, const std::string& token) {
     if (!isWaitingForReconnect_ || phase_ != RoomState::WAITING_FOR_DISCONNECTED) {
         return;
@@ -270,6 +290,7 @@ void Room::HandleReconnect(std::shared_ptr<ClientHandler> player, const std::str
     }
 }
 
+/* Resets the room to the initial state. */
 void Room::ResetGame() {
     phase_ = RoomState::SETUP;
     game_.reset();
@@ -284,6 +305,7 @@ void Room::ResetGame() {
 
 // PRIVATE FUNCTIONS
 
+/* Transforms the ship placement outcome to string. */
 std::string Room::ToString(const ShipPlacementOutcome& outcome) {
     static const std::unordered_map<ShipPlacementOutcome, std::string> map = {
         { ShipPlacementOutcome::SUCCESS, "Success" },
@@ -303,6 +325,7 @@ std::string Room::ToString(const ShipPlacementOutcome& outcome) {
     return "Unknown error";
 }
 
+/* Transforms the shot outcome to string. */
 std::string Room::ToString(const ShotOutcome& outcome) {
     static const std::unordered_map<ShotOutcome, std::string> map = {
         { ShotOutcome::SHOT_SUCCESS, "Success" },
