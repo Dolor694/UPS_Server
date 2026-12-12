@@ -142,7 +142,7 @@ Message ParseShips(const std::optional<std::string>& payload) {
         Coord2D end = MessageParser::ParseCoord(shipData[1]);
 
         // Check for ships that are not vertical or horizontal
-        if (start.mRow != end.mRow || start.mCol != end.mCol) {
+        if (start.mRow != end.mRow && start.mCol != end.mCol) {
             throw ProtocolError(ErrorCode::BAD_VALUE, "Invailid coordinates of a ship");
         }
 
