@@ -158,9 +158,13 @@ Message ParseShips(const std::optional<std::string>& payload) {
 
 
 Message ParseShoot(const std::optional<std::string>& payload) {
-    static const std::unordered_map<std::string, ShotType> shotMap = {{ "STD", ShotType::SINGLE }, {"AREA", ShotType::AREA_3X3},
-                                                                      { "VERT", ShotType::LINE_VERT }, { "HORIZ", ShotType::LINE_HORIZ },
-                                                                      { "RADAR", ShotType::RADAR_3X3 }};
+    static const std::unordered_map<std::string, ShotType> shotMap = {
+        { "STD", ShotType::SINGLE },
+        { "AREA", ShotType::AREA_3X3 },
+        { "VERT", ShotType::LINE_VERT },
+        { "HORIZ", ShotType::LINE_HORIZ },
+        { "RADAR", ShotType::RADAR_3X3 }
+    };
 
     if (!payload) {
         throw ProtocolError(ErrorCode::BAD_VALUE, "No shoot data");

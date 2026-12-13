@@ -17,7 +17,7 @@ const std::map<ShotType, int>& Cooldown::GetCooldownMap() const noexcept {
 
 /* Checks if a shot is available to be used. */
 bool Cooldown::IsShotAvailable(const ShotType& type) const {
-    // single shot is always availible
+    // single shot is always available
     if (type == ShotType::SINGLE) {
         return true;
     }
@@ -41,6 +41,10 @@ void Cooldown::DecreaseCooldowns() {
 
 /* Sets a special type of shot to max. */
 void Cooldown::UseShot(const ShotType& shotType) {
+    if (shotType == ShotType::SINGLE) {
+        return;
+    }
+
     cooldownMap_[shotType] = maxCooldown_;
 }
 
@@ -115,7 +119,7 @@ ShotReport GameContext::Shoot(const Coord2D& shot, const ShotType& type) {
 
     ShotReport report;
 
-    // If the shot is not availible return information about its cooldown.
+    // If the shot is not available return information about its cooldown.
     if (!playerContexts_[shootingPlayer].cooldowns->IsShotAvailable(type)) {
         report.outcome = ShotOutcome::ON_COOLDOWN;
         return report;

@@ -15,7 +15,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         ClientState::GAME_SETUP,
         ClientState::WAITING_FOR_SETUP,
         ClientState::SHIP_PLACEMENT,
-        ClientState::WAITING_FOR_OPONENT,
+        ClientState::WAITING_FOR_OPPONENT,
         ClientState::PLAYING
     };
 
@@ -78,7 +78,12 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         int roomId = std::get<JoinMessage>(message.data).roomNumber;
 
         // join the specified room
-        this->lobby_.JoinRoom(roomId, client.shared_from_this());
+        try {
+            this->lobby_.JoinRoom(roomId, client.shared_from_this());
+        } catch (const ProtocolError& e) {
+            client.SendMessage(Protocol::Error(e.GetCode(), e.what()));
+            return ClientState::LOBBY;
+        }
 
         client.SendMessage(Protocol::Ok());
 
@@ -167,7 +172,14 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         ShipsMessage ships = std::get<ShipsMessage>(message.data);
 
         std::shared_ptr<Room> room = client.GetRoom();
-        room->SetShips(client, ships);
+
+
+        try {
+            room->SetShips(client, ships);
+        } catch (const ProtocolError& e) {
+            client.SendMessage(Protocol::Error(e.GetCode(), e.what()));
+            return ClientState::SHIP_PLACEMENT;
+        }
 
         if (room->AreAllShipsSet()) {
             std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);

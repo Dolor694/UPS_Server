@@ -55,7 +55,6 @@ public:
      * @brief Joins client to the room.
      * @param roomId The id of the room.
      * @param client The client attempting to join.
-     * @return True if the join was succesfull, False otherwise.
      */
     void JoinRoom(int roomId, const std::shared_ptr<ClientHandler>& client);
 
