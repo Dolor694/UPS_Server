@@ -73,6 +73,8 @@ void ClientHandler::ProcessMessage(const std::string& message) {
                        "|state=" + std::to_string(static_cast<int>(state_)) + "]: " +
                        parser_.SanitizeMessage(message));
 
+    wasPingSent_ = false;
+
     // parse and process the message
     try {
         Message parsedMessage = parser_.ParseMessage(message);
