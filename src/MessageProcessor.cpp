@@ -214,6 +214,10 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         // execute the shot
         ShotReport report = room->Shoot(client, shootMessage);
 
+        Logger::Instance().Debug("SHOT outcome=" + std::to_string(static_cast<int>(report.outcome)) +
+                       ", tiles=" + std::to_string(report.tiles.size()) +
+                       ", sunk=" + std::to_string(report.sunkShips.size()));
+
         // send update messages to both players
         client.SendMessage(Protocol::Update(report, false));
         if (opponent) {
@@ -300,8 +304,12 @@ void MessageProcessor::HandleMessage(ClientHandler& client, const Message& messa
         throw ProtocolError(ErrorCode::WRONG_STATE, "Message not allowed in this state");
     }
 
+    ClientState oldState = client.GetState();
     ClientState newState = foundHandler->second(client, message);
     client.SetState(newState);
+    Logger::Instance().Info("STATE [" + client.GetNick() + "]: " +
+                            std::to_string(static_cast<int>(oldState)) + " -> " +
+                            std::to_string(static_cast<int>(newState)));
 }
 
 /* Adds a handler to the table for all states. */

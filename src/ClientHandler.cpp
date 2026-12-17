@@ -69,6 +69,10 @@ void ClientHandler::ReplaceConnection(std::unique_ptr<Connection> connection) {
 
 /* Processes one message from the client. */
 void ClientHandler::ProcessMessage(const std::string& message) {
+    Logger::Instance().Debug("RX [" + nick_ + "|fd=" + std::to_string(connection_->GetSocket()) +
+                       "|state=" + std::to_string(static_cast<int>(state_)) + "]: " +
+                       parser_.SanitizeMessage(message));
+
     // parse and process the message
     try {
         Message parsedMessage = parser_.ParseMessage(message);
@@ -99,6 +103,7 @@ void ClientHandler::ProcessMessage(const std::string& message) {
 
 /* Puts the message to the queue of the connection layer. */
 void ClientHandler::SendMessage(const std::string& message) {
+    Logger::Instance().Debug("TX [" + nick_ + "|fd=" + std::to_string(connection_->GetSocket()) + "]: " + message);
     connection_->AddToOutput(message);
 }
 
