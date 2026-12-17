@@ -56,7 +56,7 @@ void Server::Run() {
         // check for client idle time
         auto now = std::chrono::steady_clock::now();
         for (auto cli = clients_.begin(); cli != clients_.end(); ++cli) {
-            std::unique_ptr<ClientHandler>& client = *cli;
+            std::shared_ptr<ClientHandler>& client = *cli;
             std::chrono::milliseconds idleTime = client->GetConnection().IdleFor();
 
             // close connection if inactive for too long
@@ -129,7 +129,7 @@ void Server::AcceptClient() {
 
     // Create the new connection and place it into the vector
     std::unique_ptr<Connection> clientConnection = std::make_unique<Connection>(clientSocket);
-    clients_.emplace_back(std::make_unique<ClientHandler>(std::move(clientConnection), parser_, processor_));
+    clients_.emplace_back(std::make_shared<ClientHandler>(std::move(clientConnection), parser_, processor_));
 }
 
 /* Removes a client, whose connection has been closed. */
