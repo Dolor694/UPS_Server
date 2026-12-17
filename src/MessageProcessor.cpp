@@ -188,7 +188,9 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
             bool startingCli = (room->GetStartingPlayer() == client.shared_from_this());
 
             // send the start messages to both players
+            client.SendMessage(Protocol::Ok());
             client.SendMessage(Protocol::Start(startingCli));
+            
             if (opponent) {
                 opponent->SendMessage(Protocol::Start(!startingCli));
                 opponent->SetState(ClientState::PLAYING);
