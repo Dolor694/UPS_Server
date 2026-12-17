@@ -27,7 +27,7 @@ private:
     Lobby lobby_;
     MessageParser parser_;
     MessageProcessor processor_;
-    std::vector<std::unique_ptr<ClientHandler>> clients_;
+    std::vector<std::shared_ptr<ClientHandler>> clients_;
 
 public:
     /**
