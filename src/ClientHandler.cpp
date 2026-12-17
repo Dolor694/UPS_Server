@@ -96,7 +96,9 @@ void ClientHandler::ProcessMessage(const std::string& message) {
     }
     // failsafe against any unexpected exceptions
     catch (const std::exception& ex) {
-        Logger::Instance().Error(std::string("Internal error: ") + ex.what());
+        Logger::Instance().Error("Internal error for [" + nick_ + "|fd=" +
+                           std::to_string(connection_->GetSocket()) +
+                           "|state=" + std::to_string(static_cast<int>(state_)) + "]: " + ex.what());
         connection_->Close();
     }
 }

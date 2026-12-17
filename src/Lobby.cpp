@@ -41,6 +41,7 @@ std::shared_ptr<Room> Lobby::FindRoomByToken(const std::string& token) {
 
 /* Creates a new room. */
 std::shared_ptr<Room> Lobby::CreateRoom(const std::shared_ptr<ClientHandler>& client) {
+    Logger::Instance().Debug("Lobby::CreateRoom start, rooms=" + std::to_string(rooms_.size()));
     if (rooms_.size() >= maxRooms_) {
         throw ProtocolError(ErrorCode::BAD_VALUE, "Maximum number of rooms reached");
     }
@@ -54,6 +55,8 @@ std::shared_ptr<Room> Lobby::CreateRoom(const std::shared_ptr<ClientHandler>& cl
     rooms_[id] = room;
     client->SetRoom(room, index);
     
+    Logger::Instance().Debug("Lobby::CreateRoom done, id=" + std::to_string(id) + ", index=" + std::to_string(index));
+
     return room;
 }
 
