@@ -35,6 +35,7 @@ private:
     std::weak_ptr<Room> room_; // weak_ptr so the client doesnt own the room class
     int playerIndex_ = -1;
     int invalidCount_ = 0;
+    bool pingSent_ = false;
     int maxInvalid = 3;
 
 public:
@@ -45,6 +46,18 @@ public:
      * @param processor A reference to the message processor.
      */
     ClientHandler(std::unique_ptr<Connection> connection, const MessageParser& parser, const MessageProcessor& processor);
+
+    /**
+     * @brief Gets the flag of the ping.
+     * @return Indicator if the ping was already sent.
+     */
+    bool GetPingSent() const;
+
+    /**
+     * @brief Sets the value of the ping sent flag.
+     * @param ping The ping value to be set.
+     */
+    void SetPingSent(bool ping);
 
     /**
      * @brief Gets the state of the client.

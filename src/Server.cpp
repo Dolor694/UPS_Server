@@ -59,15 +59,25 @@ void Server::Run() {
             std::shared_ptr<ClientHandler>& client = *cli;
             std::chrono::milliseconds idleTime = client->GetConnection().IdleFor();
 
+            // Set the ping flag to false if client sent a message
+            if (idleTime < std::chrono::seconds(10)) {
+                client->SetPingSent(false);
+            }
+
             // close connection if inactive for too long
             if (idleTime > std::chrono::seconds(40)) {
                 client->GetConnection().Close();
                 continue;
             }
 
-            // send ping if inactive for 10 seconds
-            if (idleTime > std::chrono::seconds(10) && idleTime < std::chrono::seconds(11)) {
+            // send ping once when inactive for more than 10 seconds
+            if (idleTime > std::chrono::seconds(10) && !client->GetPingSent()) {
                 client->SendMessage("PING");
+                client->SetPingSent(true);
+            }
+
+            if (client->GetConnection().WantsToWrite()) {
+                client->GetConnection().Send();
             }
         }
 

@@ -7,6 +7,16 @@
 ClientHandler::ClientHandler(std::unique_ptr<Connection> connection, const MessageParser& parser, const MessageProcessor& processor) : 
     connection_(std::move(connection)), parser_(parser), processor_(processor), token_(GenerateToken()) {}
 
+/* Gets the flag of the ping. */
+ClientHandler::GetPingSent() const {
+    return pingSent_;
+}
+
+/* Sets the value of the ping sent flag. */
+ClientHandler::SetPingSent(bool ping) {
+    pingSent_ = ping;
+}
+
 /* Gets the state of the client. */
 ClientState ClientHandler::GetState() const {
     return state_;
@@ -69,6 +79,7 @@ void ClientHandler::ReplaceConnection(std::unique_ptr<Connection> connection) {
 
 /* Processes one message from the client. */
 void ClientHandler::ProcessMessage(const std::string& message) {
+    pingSent_ = false;
     // parse and process the message
     try {
         Message parsedMessage = parser_.ParseMessage(message);
