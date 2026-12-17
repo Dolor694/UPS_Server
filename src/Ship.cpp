@@ -73,17 +73,19 @@ std::vector<Coord2D> Ship::CalculateBetweenCoordinates(const Coord2D& start, con
     std::vector<Coord2D> coordinates;
 
     if (start.mRow == end.mRow) {
-        size_t difference = end.mRow - start.mRow + 1;
+        size_t minCol = std::min(start.mCol, end.mCol);
+        size_t maxCol = std::max(start.mCol, end.mCol);
 
-        for (size_t i = 0; i < difference; i++) {
-            coordinates.emplace_back(start.mRow, start.mCol + i);
+        for (size_t col = minCol; col <= maxCol; ++col) {
+            coordinates.emplace_back(start.mRow, col);
         }
     }
     else {
-        size_t difference = end.mCol - start.mCol + 1;
+        size_t minRow = std::min(start.mRow, end.mRow);
+        size_t maxRow = std::max(start.mRow, end.mRow);
 
-        for (size_t i = 0; i < difference; i++) {
-            coordinates.emplace_back(start.mRow + i, start.mCol);
+        for (size_t row = minRow; row <= maxRow; ++row) {
+            coordinates.emplace_back(row, start.mCol);
         }
     }
 

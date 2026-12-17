@@ -107,8 +107,7 @@ void GameContext::SetDemo(const bool demo) {
 }
 
 /* Places a fleet of a player. */
-ShipPlacementOutcome GameContext::PlaceFleet(const int playerNum, const std::vector<std::shared_ptr<Ship>>& ships,
-                                             const Coord2D& mine) {
+ShipPlacementOutcome GameContext::PlaceFleet(const int playerNum, const std::vector<std::shared_ptr<Ship>>& ships, const Coord2D& mine) {
     return playerContexts_[playerNum].board->PlaceFleet(ships, mine, settings_.countsOfSizes);
 }
 
