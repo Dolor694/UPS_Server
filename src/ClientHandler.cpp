@@ -91,7 +91,7 @@ void ClientHandler::ProcessMessage(const std::string& message) {
 
         // log the message and send error to the user
         Logger::Instance().Warn(nick_ + ": " + whatHappened + " [" + parser_.SanitizeMessage(message) + "]");
-        SendMessage("ERROR|" + whatHappened);
+        Protocol::Error(e.GetCode(), e.what())
 
         ++invalidCount_;
 
