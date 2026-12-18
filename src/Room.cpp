@@ -240,6 +240,9 @@ void Room::HandleDisconnect(const ClientHandler& player) {
     disconnectTime_ = std::chrono::steady_clock::now();
     phase_ = RoomState::WAITING_FOR_DISCONNECTED;
 
+    Logger::Instance().Warn("ROOM " + std::to_string(id_) + " player " + std::to_string(index) +
+                        " disconnected, waiting 30s for reconnect");
+
     // Notify the opponent
     std::shared_ptr<ClientHandler> opponent = GetOpponent(player);
     if (opponent) {
@@ -270,6 +273,9 @@ void Room::HandleReconnect(std::shared_ptr<ClientHandler> player, const std::str
     isWaitingForReconnect_ = false;
     disconnectedPlayerIndex_ = -1;
     phase_ = RoomState::PLAYING;
+
+    Logger::Instance().Info("ROOM " + std::to_string(id_) + " player " + std::to_string(index) +
+                        " reconnected");
 
     // Update the room's weak_ptr reference to the new client handler
     players_[index] = player;

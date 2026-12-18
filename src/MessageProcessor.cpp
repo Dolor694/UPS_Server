@@ -214,9 +214,12 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         // execute the shot
         ShotReport report = room->Shoot(client, shootMessage);
 
-        Logger::Instance().Debug("SHOT outcome=" + std::to_string(static_cast<int>(report.outcome)) +
-                       ", tiles=" + std::to_string(report.tiles.size()) +
-                       ", sunk=" + std::to_string(report.sunkShips.size()));
+        Logger::Instance().Debug("SHOOT by [" + client.GetNick() + "] type=" +
+                       Protocol::ToString(shootMessage.type) +
+                       " coord=" + Protocol::ToString(shootMessage.coord) +
+                       " outcome=" + std::to_string(static_cast<int>(report.outcome)) +
+                       " tiles=" + std::to_string(report.tiles.size()) +
+                       " sunk=" + std::to_string(report.sunkShips.size()));
 
         // send update messages to both players
         client.SendMessage(Protocol::Update(report, false));
