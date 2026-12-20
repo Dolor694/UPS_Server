@@ -128,6 +128,11 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         GamemodeMessage gamemode = std::get<GamemodeMessage>(message.data);
 
         std::shared_ptr<Room> room = client.GetRoom();
+        if (!room->GetOpponent(client)) {
+            client.SendMessage(Protocol::Error(ErrorCode::WRONG_STATE, std::string("Not enough players in the room")));
+            return ClientState::GAME_SETUP;
+        }
+
         room->SetGamemode(client, gamemode);
 
         std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
