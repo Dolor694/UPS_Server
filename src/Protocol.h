@@ -2,12 +2,14 @@
 
 #include <string>
 #include <vector>
+#include <optional>
 
 #include "Coord2D.h"
 #include "GameBoard.h"
 #include "GameContext.h"
 #include "ProtocolError.h"
 #include "GameBoard.h"
+#include "Room.h"
 
 /* Info about one room */
 struct RoomInfo {
@@ -105,6 +107,13 @@ std::string Ready();
  */
 std::string Start(bool youStart);
 
+/**
+ * @brief Creates a demo ships message for a player.
+ * @param room The room to get the ships from.
+ * @param opponent The player whose ships to send.
+ * @return The demo ships message.
+ */
+std::string DemoShips(std::shared_ptr<Room> room, std::shared_ptr<ClientHandler> opponent);
 
 // Game
 

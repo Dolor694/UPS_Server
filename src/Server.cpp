@@ -81,10 +81,13 @@ void Server::Run() {
             }
         }
 
-        // Check for the disconnected timeouts
+        // Check for the disconnected timeouts and remove finished rooms
         for (auto& room : lobby_.GetRooms()) {
             if (room->GetPhase() == RoomState::WAITING_FOR_DISCONNECTED) {
                 room->CheckDisconnectTimeout();
+            }
+            if (room->GetPhase() == RoomState::FINISHED) {
+                lobby_.DestroyRoom(room->GetId());
             }
         }
 

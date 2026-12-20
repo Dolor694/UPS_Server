@@ -82,6 +82,32 @@ std::string Protocol::Start(bool youStart) {
     return "START|0";
 }
 
+std::string Protocol::DemoShips(std::shared_ptr<Room> room,
+                                std::shared_ptr<ClientHandler> opponent) {
+    if (!room || !opponent) {
+        return "DEMOSHIPS|";
+    }
+
+    const auto& gamePtr = room->GetGameContext();
+    if (!gamePtr) {
+        return "DEMOSHIPS|";
+    }
+
+    const int opponentIndex = room->GetPlayerIndex(*opponent);
+
+    if (opponentIndex < 0 || opponentIndex > 1) {
+        return "DEMOSHIPS|";
+    }
+
+    const auto& contexts = gamePtr->GetPlayerContexts();
+    const GameBoard* board = contexts[static_cast<size_t>(opponentIndex)].board.get();
+    if (!board) {
+        return "DEMOSHIPS|";
+    }
+
+    return "DEMOSHIPS|" + Protocol::ToString(*board, false);
+}
+
 // Game
 
 std::string Protocol::Turn(bool yourTurn) {

@@ -25,6 +25,11 @@ int Room::GetPlayerCount() const {
     return count;
 }
 
+/* Checks if the game is demo. */
+bool Room::IsGameDemo() const {
+    return settings_.demo;
+}
+
 /* Gets the phase of the room. */
 RoomState Room::GetPhase() const {
     return phase_;
@@ -64,6 +69,18 @@ std::shared_ptr<ClientHandler> Room::GetOpponent(const ClientHandler& player) co
 /* Gets the starting player. */
 std::shared_ptr<ClientHandler> Room::GetStartingPlayer() const {
     return players_[0].lock();
+}
+
+/* Gets the index of the player in the room. */
+int Room::GetPlayerIndex(const ClientHandler& player) const {
+    for (size_t i = 0; i < players_.size(); ++i) {
+        std::shared_ptr<ClientHandler> locked = players_[i].lock();
+
+        if (locked && locked.get() == &player) {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
 }
 
 /* Checks if the room has a certain token. */
@@ -206,21 +223,24 @@ void Room::CheckDisconnectTimeout() {
     auto now = std::chrono::steady_clock::now();
     auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - disconnectTime_).count();
 
-    // If the player hasn't reconnected in time end the game
-    if (elapsed >= 30) {
-        int winnerIndex = disconnectedPlayerIndex_ ^ 1;
-        std::shared_ptr<ClientHandler> winner = players_[winnerIndex].lock();
-
-        if (winner) {
-            winner->SendMessage(Protocol::Over(true));
-            winner->SetState(ClientState::LOBBY);
-        }
-
-        phase_ = RoomState::FINISHED;
-        isWaitingForReconnect_ = false;
-
-        ResetGame();
+    if (elapsed < 30) {
+        return;
     }
+
+    // If the player hasn't reconnected in time end the game
+    int winnerIndex = disconnectedPlayerIndex_ ^ 1;
+    std::shared_ptr<ClientHandler> winner = players_[winnerIndex].lock();
+
+    if (winner) {
+        winner->SendMessage(Protocol::Over(true));
+        winner->SetState(ClientState::LOBBY);
+        winner->SetRoom(nullptr, -1);
+    }
+
+    phase_ = RoomState::FINISHED;
+    isWaitingForReconnect_ = false;
+
+    RemovePlayer(winner);
 }
 
 /* Handles the disconnect of the player. */
@@ -304,9 +324,6 @@ void Room::ResetGame() {
     // Reset ship placement flags
     shipsPlaced_[0] = false;
     shipsPlaced_[1] = false;
-
-    // Rotate the room owner (toggle between 0 and 1)
-    ownerIndex_ ^= 1;
 }
 
 // PRIVATE FUNCTIONS

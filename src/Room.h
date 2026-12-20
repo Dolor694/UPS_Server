@@ -57,6 +57,12 @@ public:
     int GetPlayerCount() const;
 
     /**
+     * @brief Checks if the game is demo.
+     * @return True if the game is demo, false otherwise.
+     */
+    bool IsGameDemo() const;
+
+    /**
      * @brief Gets the phase of the room.
      * @return The room phase.
      */
@@ -86,6 +92,13 @@ public:
      * @return The starting player.
      */
     std::shared_ptr<ClientHandler> GetStartingPlayer() const;
+
+    /**
+     * @brief Gets the index of the player in the room.
+     * @param player The player to find.
+     * @return Player index or -1 if not found.
+     */
+    int GetPlayerIndex(const ClientHandler& player) const;
 
     /**
      * @brief Checks if the room has a token.

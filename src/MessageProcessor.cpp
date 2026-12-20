@@ -184,13 +184,23 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         if (room->AreAllShipsSet()) {
             std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
 
+
             // check if the starting player is the client sending the message
             bool startingCli = (room->GetStartingPlayer() == client.shared_from_this());
 
+            bool isDemo = room->IsGameDemo();
+
             // send the start messages to both players
             client.SendMessage(Protocol::Start(startingCli));
+
             if (opponent) {
                 opponent->SendMessage(Protocol::Start(!startingCli));
+
+                if (isDemo) {
+                    client.SendMessage(Protocol::DemoShips(room, opponent));
+                    opponent->SendMessage(Protocol::DemoShips(room, client.shared_from_this()));
+                }
+
                 opponent->SetState(ClientState::PLAYING);
             }
             
