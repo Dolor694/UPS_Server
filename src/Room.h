@@ -169,10 +169,16 @@ public:
     void CheckDisconnectTimeout();
 
     /**
-     * @brief Handles the disconnect of the player.
+     * @brief Handles the disconnect of a player outside an active game.
      * @param player The player who disconnected.
      */
     void HandleDisconnect(const ClientHandler& player);
+
+    /**
+     * @brief Handles the disconnect of a player during an active game.
+     * @param player The player who disconnected.
+     */
+    void HandleInGameDisconnect(const ClientHandler& player);
 
     /**
      * @brief Handles the reconnection of the player.

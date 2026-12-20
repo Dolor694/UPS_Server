@@ -1,4 +1,5 @@
 #include "Server.h"
+#include "Protocol.h"
 
 /* Constructs the server. */
 Server::Server(const Config& config) : config_(config), lobby_(config.maxRooms), processor_(lobby_) {
@@ -153,7 +154,18 @@ void Server::RemoveClosed() {
 
             // Handle the disconnect in the room
             if (auto room = (*cli)->GetRoom()) {
-                room->HandleDisconnect(**cli);
+                if (room->GetPhase() == RoomState::PLAYING) {
+                    room->HandleInGameDisconnect(**cli);
+                } else {
+                    std::shared_ptr<ClientHandler> opponent = room->GetOpponent(**cli);
+                    room->HandleDisconnect(**cli);
+
+                    lobby_.DestroyRoom(room->GetId());
+
+                    if (opponent) {
+                        opponent->SendMessage(Protocol::Rooms(lobby_.ListRooms()));
+                    }
+                }
             }
             
             // erase the client from vector

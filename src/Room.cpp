@@ -37,13 +37,12 @@ RoomState Room::GetPhase() const {
 
 /* Gets the nick of the owner. */
 std::string Room::GetOwnerNick() const {
-    for (auto player : players_) {
-        if (!player.expired()) {
-            return player.lock()->GetNick();
-        }
+    if (ownerIndex_ < 0 || ownerIndex_ >= static_cast<int>(players_.size())) {
+        return "";
     }
 
-    return "";
+    std::shared_ptr<ClientHandler> owner = players_[ownerIndex_].lock();
+    return owner ? owner->GetNick() : "";
 }
 
 /* Gets the game context of the room. */
@@ -243,8 +242,33 @@ void Room::CheckDisconnectTimeout() {
     RemovePlayer(winner);
 }
 
-/* Handles the disconnect of the player. */
+/* Handles a disconnect outside an active game. */
 void Room::HandleDisconnect(const ClientHandler& player) {
+    int index = GetPlayerIndex(player);
+    if (index != 0 && index != 1) {
+        return;
+    }
+
+    std::shared_ptr<ClientHandler> opponent = GetOpponent(player);
+
+    players_[index].reset();
+    tokens_[index].clear();
+
+    game_.reset();
+    shipsPlaced_ = {false, false};
+    isWaitingForReconnect_ = false;
+    disconnectedPlayerIndex_ = -1;
+    phase_ = RoomState::WAITING_FOR_PLAYER;
+
+    if (opponent) {
+        ownerIndex_ = opponent->GetPlayerIndex();
+        opponent->SendMessage(Protocol::DisconnectLeft());
+        opponent->SetState(ClientState::LOBBY);
+    }
+}
+
+/* Handles the disconnect of the player during an active game. */
+void Room::HandleInGameDisconnect(const ClientHandler& player) {
     if (phase_ != RoomState::PLAYING) {
         return;
     }

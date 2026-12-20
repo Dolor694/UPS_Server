@@ -38,7 +38,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
             throw ProtocolError(ErrorCode::BAD_VALUE, "Invalid or expired reconnect token");
         }
 
-        // handle the reconnect (pass shared_ptr of the client)
+        // handle the reconnect
         room->HandleReconnect(client.shared_from_this(), token);
 
         // return to the playing state
