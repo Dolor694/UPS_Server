@@ -23,6 +23,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
     /* Processes the hello message */
     table_[{ClientState::AWAIT_HELLO, MessageType::HELLO}] = [](ClientHandler& client, const Message& message) {
+        Logger::Instance().Info("HELLO by [" + client.GetNick() + "]");
         // send welcome message with token
         client.SendMessage(Protocol::Welcome(client.GetToken()));
         return ClientState::AWAIT_NICK;
@@ -35,11 +36,13 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         // find the room by the token
         std::shared_ptr<Room> room = this->lobby_.FindRoomByToken(token);
         if (!room) {
+            Logger::Instance().Warn("RECONNECT rejected for [" + client.GetNick() + "]: invalid or expired token");
             throw ProtocolError(ErrorCode::BAD_VALUE, "Invalid or expired reconnect token");
         }
 
         // handle the reconnect
         room->HandleReconnect(client.shared_from_this(), token);
+        Logger::Instance().Info("RECONNECT by [" + client.GetNick() + "] room=" + std::to_string(room->GetId()));
 
         // return to the playing state
         return ClientState::PLAYING;
@@ -50,6 +53,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         // set the nick
         std::string nick = std::get<NickMessage>(message.data).nick;
         client.SetNick(nick);
+        Logger::Instance().Info("NICK set to [" + client.GetNick() + "]");
         // send confirmation and room list to the client, move to lobby
         client.SendMessage(Protocol::Ok());
         client.SendMessage(Protocol::Rooms(this->lobby_.ListRooms()));
@@ -60,6 +64,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     table_[{ClientState::LOBBY, MessageType::ROOMLIST}] = [this](ClientHandler& client, const Message& message) {
         // send current rooms list
         std::vector<RoomInfo> rooms = this->lobby_.ListRooms();
+        Logger::Instance().Info("ROOMLIST requested by [" + client.GetNick() + "] rooms=" + std::to_string(rooms.size()));
         client.SendMessage(Protocol::Rooms(rooms));
         return ClientState::LOBBY;
     };
@@ -67,8 +72,9 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     /* Processes the create room message */
     table_[{ClientState::LOBBY, MessageType::CREATE}] = [this](ClientHandler& client, const Message& message) {
         // create a room with the client as owner
-        this->lobby_.CreateRoom(client.shared_from_this());
+        std::shared_ptr<Room> room = this->lobby_.CreateRoom(client.shared_from_this());
         
+        Logger::Instance().Info("CREATE by [" + client.GetNick() + "] room=" + std::to_string(room->GetId()));
         client.SendMessage(Protocol::Ok());
         return ClientState::GAME_SETUP;
     };
@@ -81,10 +87,13 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         try {
             this->lobby_.JoinRoom(roomId, client.shared_from_this());
         } catch (const ProtocolError& e) {
+            Logger::Instance().Warn("JOIN by [" + client.GetNick() + "] room=" + std::to_string(roomId) +
+                                    " rejected: " + e.what());
             client.SendMessage(Protocol::Error(e.GetCode(), e.what()));
             return ClientState::LOBBY;
         }
 
+        Logger::Instance().Info("JOIN by [" + client.GetNick() + "] room=" + std::to_string(roomId));
         client.SendMessage(Protocol::Ok());
 
         // notify opponent about the joined player
@@ -99,6 +108,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
     /* Processes the quit message */
     table_[{ClientState::WAITING_FOR_SETUP, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
+        Logger::Instance().Info("QUIT by [" + client.GetNick() + "] state=WAITING_FOR_SETUP");
         client.SendMessage(Protocol::Ok());
 
         std::shared_ptr<Room> room = client.GetRoom();
@@ -129,11 +139,14 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
         std::shared_ptr<Room> room = client.GetRoom();
         if (!room->GetOpponent(client)) {
+            Logger::Instance().Warn("GAMEMODE by [" + client.GetNick() + "] rejected: not enough players");
             client.SendMessage(Protocol::Error(ErrorCode::WRONG_STATE, std::string("Not enough players in the room")));
             return ClientState::GAME_SETUP;
         }
 
         room->SetGamemode(client, gamemode);
+        Logger::Instance().Info("GAMEMODE by [" + client.GetNick() + "] demo=" +
+                                std::to_string(gamemode.demo) + " room=" + std::to_string(room->GetId()));
 
         std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
 
@@ -148,6 +161,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
     /* Processes the quit message during the setup */
     table_[{ClientState::GAME_SETUP, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
+        Logger::Instance().Info("QUIT by [" + client.GetNick() + "] state=GAME_SETUP");
         client.SendMessage(Protocol::Ok());
 
         std::shared_ptr<Room> room = client.GetRoom();
@@ -182,11 +196,14 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         try {
             room->SetShips(client, ships);
         } catch (const ProtocolError& e) {
+            Logger::Instance().Warn("SHIPS by [" + client.GetNick() + "] rejected: " + e.what());
             client.SendMessage(Protocol::Error(e.GetCode(), e.what()));
             return ClientState::SHIP_PLACEMENT;
         }
 
         if (room->AreAllShipsSet()) {
+            Logger::Instance().Info("SHIPS by [" + client.GetNick() + "] complete; starting game room=" +
+                                    std::to_string(room->GetId()));
             std::shared_ptr<ClientHandler> opponent = room->GetOpponent(client);
 
 
@@ -212,6 +229,8 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
             return ClientState::PLAYING;
         }
 
+        Logger::Instance().Info("SHIPS by [" + client.GetNick() + "] accepted ships=" +
+                                std::to_string(ships.ships.size()));
         client.SendMessage(Protocol::Ok());
         return ClientState::SHIP_PLACEMENT;
     };
@@ -229,7 +248,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
         // execute the shot
         ShotReport report = room->Shoot(client, shootMessage);
 
-        Logger::Instance().Debug("SHOOT by [" + client.GetNick() + "] type=" +
+        Logger::Instance().Info("SHOOT by [" + client.GetNick() + "] type=" +
                        Protocol::ToString(shootMessage.type) +
                        " coord=" + Protocol::ToString(shootMessage.coord) +
                        " outcome=" + std::to_string(static_cast<int>(report.outcome)) +
@@ -277,6 +296,7 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
 
     /* Processes the quit message during the game */
     table_[{ClientState::PLAYING, MessageType::QUIT}] = [this](ClientHandler& client, const Message& message) {
+        Logger::Instance().Info("QUIT by [" + client.GetNick() + "] state=PLAYING");
         client.SendMessage(Protocol::Ok());
 
         std::shared_ptr<Room> room = client.GetRoom();
@@ -301,12 +321,14 @@ MessageProcessor::MessageProcessor(Lobby& lobby) : lobby_(lobby) {
     // Register ping and pong handlers
 
     Handler PingHandler = [](ClientHandler& client, const Message& message) {
+        Logger::Instance().Info("PING by [" + client.GetNick() + "]");
         client.SendMessage(Protocol::Pong());
 
         return client.GetState();
     };
     
     Handler PongHandler = [](ClientHandler& client, const Message& message) {
+        Logger::Instance().Info("PONG by [" + client.GetNick() + "]");
         return client.GetState();
     };
 
@@ -319,6 +341,8 @@ void MessageProcessor::HandleMessage(ClientHandler& client, const Message& messa
     auto foundHandler = table_.find({client.GetState(), message.type});
 
     if (foundHandler == table_.end()) {
+        Logger::Instance().Warn("Rejected message for [" + client.GetNick() + "] in state=" +
+                                std::to_string(static_cast<int>(client.GetState())));
         throw ProtocolError(ErrorCode::WRONG_STATE, "Message not allowed in this state");
     }
 

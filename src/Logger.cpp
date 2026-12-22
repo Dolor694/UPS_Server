@@ -32,7 +32,6 @@ void Logger::Log(LogLevel level, const std::string& message) {
 
     // lock while writing to the file
     std::lock_guard<std::mutex> lock(mutex_);
-    std::cout << line.str() << std::endl;
 
     // write to the file if it is open
     if (file_.is_open()) {

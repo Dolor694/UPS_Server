@@ -91,7 +91,7 @@ int main(int argc, char** argv) {
     signal(SIGINT, OnSignal);
 
     // Create the instance of the logger
-    Logger::Instance().Init("server.log", LogLevel::DEBUG);
+    Logger::Instance().Init("server.log", LogLevel::INFO);
 
     // Run the server
     std::cout << std::format("Server is listenning on {}:{}", serverConfiguration.ip, serverConfiguration.port) << std::endl;
